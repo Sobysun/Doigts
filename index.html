@@ -86,6 +86,9 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 .dot.t{background:rgba(141,255,207,.3)}.dot.ok{background:#3dff8a;border-color:#3dff8a;box-shadow:0 0 .35em #3dff8a}.dot.bad{background:#ff5a5a;border-color:#ff5a5a;box-shadow:0 0 .3em #ff5a5a}
 .gap{display:inline-block;width:.45em}
 .seqg{display:grid;gap:4px;align-items:center;overflow-x:auto;padding-bottom:4px}
+.seqg select{font:14px "DM Sans",sans-serif;min-height:34px;border-radius:8px;border:1px solid #6b4a2e;background:#1d110a;color:#f1e6d4;padding:2px 4px;max-width:170px}
+.seqg button.del{min-width:30px;background:transparent;box-shadow:none;color:#cdb89b;font-size:15px}
+.row button:disabled{opacity:.4}
 .seqg span{font-size:13px;color:#cdb89b;white-space:nowrap;padding-right:6px}
 .seqg button{height:34px;min-width:28px;border:0;border-radius:7px;background:#1d110a;box-shadow:inset 0 0 0 1px #5a3c25;padding:0}
 .seqg button.b1{background:#2a1a10}
@@ -137,10 +140,10 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
  <div class="row fg" style="display:flex">
   <label>Emplacement<select id="sq_slot"><option value="u1">Perso 1</option><option value="u2">Perso 2</option><option value="u3">Perso 3</option></select></label>
   <label>Mesure<select id="sq_len"><option value="16">4 temps (16 cases)</option><option value="12">3 temps (12 cases)</option><option value="8">2 temps (8 cases)</option></select></label>
-  <button id="sq_play" type="button">▶ Écouter</button><button id="sq_clr" type="button">Effacer</button>
+  <button id="sq_play" type="button">▶ Écouter</button><button id="sq_add" type="button">+ Ajouter une bande</button><button id="sq_clr" type="button">Tout effacer</button>
  </div>
  <div class="seqg" id="sq_grid"></div>
- <p class="hint">Touche les cases pour placer les coups. Une colonne = un quart de temps. Le rythme est enregistré tout seul et apparaît dans la liste « Rythme » des réglages.</p>
+ <p class="hint">Choisis le son de chaque bande dans sa liste (24 sons), puis touche les cases pour placer les coups. Une colonne = un quart de temps. ✕ supprime une bande. Le rythme est enregistré tout seul et apparaît dans la liste « Rythme » des réglages.</p>
 </div></div>
 <div class="ov" id="ov"><div><h2 id="ovt"></h2><div class="sc" id="ovs"></div><p id="ovp"></p><button id="ovb"></button></div></div>
 <div class="rot"><div><div class="phone"></div><b>Tourne ton téléphone</b>Le boîtier se joue en paysage, quatre doigts de chaque main.</div></div>
@@ -263,9 +266,13 @@ const LEFTS={tenu:'Accords tenus',arpege:'Arpège automatique',gratte:'Guitare g
 const RIGHTS={acc:'Notes de l’accord (facile)',bin:'Gamme en binaire (15 notes)'};
 const RHY={none:['Aucun'],pop:['Pop',16,{k:[0,7,8],s:[4,12],h:[0,2,4,6,8,10,12,14]}],disco:['Disco',16,{k:[0,4,8,12],s:[4,12],h:[2,6,10,14]}],
  reggae:['Reggae',16,{k:[8],s:[8],h:[2,6,10,14]}],maq:['Maqsoum (darbouka)',16,{d:[0,8],t:[2,6,12]}],valse:['Valse',12,{k:[0],h:[4,8]}],six:['6/8 andalou',12,{d:[0,6],t:[3,4,9,10]}]};
-const DR=[['k','Grosse caisse'],['s','Caisse claire'],['h','Charley'],['d','Darbouka dum'],['t','Darbouka tek']];
+const DRUMS=[['k','Grosse caisse'],['k8','Grosse caisse 808'],['s','Caisse claire'],['cl','Clap'],['rim','Rimshot'],['fs','Claquement de doigts'],['h','Charley fermé'],['oh','Charley ouvert'],['ri','Ride'],['cr','Cymbale crash'],['tl','Tom grave'],['tm','Tom médium'],['th','Tom aigu'],['d','Darbouka dum'],['t','Darbouka tek'],['bd','Bendir'],['ka','Qraqeb (karkabou)'],['tb','Tambourin (riq)'],['co','Conga'],['bo','Bongo'],['cb','Cloche (cowbell)'],['cv','Claves'],['sh','Shaker'],['tr','Triangle']];
+const DEFT=['k','s','h','d','t'];
 let UR=store.get('rhy',{});
-function loadUR(){for(const k of['u1','u2','u3']){const u=UR[k]||{len:16,p:{}};UR[k]=u;RHY[k]=['Perso '+k[1]+(Object.values(u.p).some(a=>a&&a.length)?'':' (vide)'),u.len,u.p]}}
+function loadUR(){for(const k of['u1','u2','u3']){const u=UR[k]||{len:16};UR[k]=u;
+  if(!u.tracks)u.tracks=DEFT.map(x=>({snd:x,st:((u.p||{})[x]||[]).slice()}));delete u.p;
+  const pat={};u.tracks.forEach(tr=>{pat[tr.snd]=[...new Set([...(pat[tr.snd]||[]),...tr.st])]});
+  RHY[k]=['Perso '+k[1]+(u.tracks.some(tr=>tr.st.length)?'':' (vide)'),u.len,pat]}}
 loadUR();
 const CH={1:[0,'t'],2:[3,'t'],4:[4,'t'],8:[5,'t'],3:[1,'t'],6:[2,'t'],12:[6,'t'],5:[0,'7'],10:[3,'7'],9:[5,'7'],7:[4,'7'],14:[1,'7'],11:[0,'sus'],13:[3,'add9'],15:[4,'sus']};
 const CH_ORDER=[1,2,4,8,3,6,12,5,10,9,7,14,11,13,15];
@@ -309,14 +316,36 @@ function voice(m,inst,t,dur,vel){
  g.connect(master);
  const stop=at=>{at=Math.max(at||0,c.currentTime);try{g.gain.cancelScheduledValues(at);g.gain.setTargetAtTime(0,at,.07);os.forEach(o=>o.stop(at+.6))}catch(e){}};
  if(dur)stop(t+dur);return{stop}}
-function drum(kind,t){if(!sound)return;const c=eng(),g=c.createGain();g.connect(master);
- const nz=(type,fr,q)=>{const s=c.createBufferSource();s.buffer=noiseB;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=fr;if(q)fl.Q.value=q;s.connect(fl);fl.connect(g);s.start(t);s.stop(t+.4)};
- const tn=(f1,f2,d)=>{const o=c.createOscillator();o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(g);o.start(t);o.stop(t+d+.3)};
- if(kind==='k'){tn(150,45,.12);g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.32)}
- else if(kind==='s'){nz('highpass',1200);tn(200,160,.05);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.16)}
- else if(kind==='h'){nz('highpass',7000);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.05)}
- else if(kind==='d'){tn(115,70,.25);g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.38)}
- else if(kind==='t'){nz('bandpass',3500,3);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.06)}}
+function drum(kind,t){if(!sound)return;const c=eng();
+ const out=(v,d,at=t)=>{const g=c.createGain();g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+d);g.connect(master);return g};
+ const nz=(dst,type,fr,q,at=t,len=1.3)=>{const b=c.createBufferSource();b.buffer=noiseB;const f=c.createBiquadFilter();f.type=type;f.frequency.value=fr;if(q)f.Q.value=q;b.connect(f);f.connect(dst);b.start(at);b.stop(at+len)};
+ const tn=(dst,f1,f2,d,type='sine',at=t)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,at);o.frequency.exponentialRampToValueAtTime(f2,at+d);o.connect(dst);o.start(at);o.stop(at+d+.3)};
+ const F={
+  k:()=>tn(out(.55,.32),150,45,.12),
+  k8:()=>tn(out(.6,.95),62,38,.6),
+  s:()=>{nz(out(.22,.16),'highpass',1200);tn(out(.12,.08),200,160,.05)},
+  cl:()=>[0,.011,.022].forEach((x,j)=>nz(out(j<2?.18:.24,j<2?.02:.16,t+x),'bandpass',1500,1.2,t+x)),
+  rim:()=>{tn(out(.18,.03),1700,1600,.02,'triangle');nz(out(.12,.03),'bandpass',3000,2)},
+  fs:()=>nz(out(.28,.045),'bandpass',2200,2),
+  h:()=>nz(out(.07,.05),'highpass',7000),
+  oh:()=>nz(out(.07,.35),'highpass',7000),
+  ri:()=>{nz(out(.04,.6),'highpass',9000);tn(out(.03,.5),5200,5000,.4)},
+  cr:()=>nz(out(.09,1.2),'highpass',5000),
+  tl:()=>tn(out(.42,.32),120,78,.3),
+  tm:()=>tn(out(.4,.28),180,120,.25),
+  th:()=>tn(out(.38,.22),260,180,.2),
+  d:()=>tn(out(.45,.38),115,70,.25),
+  t:()=>nz(out(.25,.06),'bandpass',3500,3),
+  bd:()=>{tn(out(.4,.45),82,55,.4);nz(out(.12,.32),'bandpass',420,1.5)},
+  ka:()=>[0,.035].forEach(x=>nz(out(.32,.05,t+x),'bandpass',2600,7,t+x)),
+  tb:()=>{nz(out(.1,.2),'highpass',8000);nz(out(.08,.18),'bandpass',6500,6)},
+  co:()=>tn(out(.35,.22),330,300,.2),
+  bo:()=>tn(out(.3,.13),520,480,.12),
+  cb:()=>{const g=out(.09,.26),f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=800;f.connect(g);tn(f,540,540,.25,'square');tn(f,800,800,.25,'square')},
+  cv:()=>tn(out(.3,.05),2500,2500,.05),
+  sh:()=>{const g=c.createGain();g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.09,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.09);g.connect(master);nz(g,'highpass',6000)},
+  tr:()=>{tn(out(.05,1),4500,4500,1);tn(out(.03,.8),6100,6100,.8)}
+ };(F[kind]||F.k)()}
 /* mains */
 const LB=[8,4,2,1],RBIT={4:1,5:2,6:4,7:8};
 const lval=()=>[0,1,2,3].reduce((a,i)=>a+(held.has(i)?LB[i]:0),0);
@@ -380,17 +409,22 @@ function cfgMap(){$('c_tv').textContent=I.tempo;
 for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo','c_click'])$(id).addEventListener('input',e=>{
  const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
 const SQ={play:false,slot:'u1'};
-function sqDraw(){const u=UR[SQ.slot],n=u.len,g=$('sq_grid'),grp=n===12?3:4;
- g.style.gridTemplateColumns=`auto repeat(${n},minmax(28px,1fr))`;
- g.innerHTML=DR.map(([k,lab])=>`<span>${lab}</span>`+[...Array(n)].map((_,i)=>`<button type="button" data-k="${k}" data-i="${i}" class="${Math.floor(i/grp)%2?'b1':''} ${(u.p[k]||[]).includes(i)?'on':''}" aria-label="${lab} case ${i+1}"></button>`).join('')).join('');
- $('sq_slot').value=SQ.slot;$('sq_len').value=n}
+function sqDraw(){const u=UR[SQ.slot],n=u.len,g=$('sq_grid'),grp=n===12?3:4,opts=DRUMS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+ g.style.gridTemplateColumns=`minmax(120px,auto) repeat(${n},minmax(26px,1fr)) auto`;
+ g.innerHTML=u.tracks.map((tr,r)=>`<select data-r="${r}" aria-label="Son de la bande ${r+1}">${opts}</select>`+[...Array(n)].map((_,i)=>`<button type="button" data-r="${r}" data-i="${i}" class="${Math.floor(i/grp)%2?'b1':''} ${tr.st.includes(i)?'on':''}" aria-label="Bande ${r+1} case ${i+1}"></button>`).join('')+`<button type="button" class="del" data-del="${r}" aria-label="Supprimer la bande ${r+1}">✕</button>`).join('');
+ g.querySelectorAll('select').forEach(sel=>sel.value=u.tracks[+sel.dataset.r].snd);
+ $('sq_add').disabled=u.tracks.length>=10;$('sq_slot').value=SQ.slot;$('sq_len').value=n}
 function sqSave(){store.set('rhy',UR);loadUR()}
 function sqCur(k){if(!$('seq').classList.contains('show')||(!SQ.play&&k>=0))return;$('sq_grid').querySelectorAll('button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===k))}
-$('sq_grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UR[SQ.slot],k=b.dataset.k,i=+b.dataset.i,a=u.p[k]=u.p[k]||[];
- const j=a.indexOf(i);if(j<0){a.push(i);try{drum(k,eng().currentTime)}catch(_){}}else a.splice(j,1);b.classList.toggle('on',j<0);sqSave()});
+$('sq_grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UR[SQ.slot];
+ if(b.dataset.del){u.tracks.splice(+b.dataset.del,1);sqSave();sqDraw();return}
+ const tr=u.tracks[+b.dataset.r],i=+b.dataset.i,j=tr.st.indexOf(i);
+ if(j<0){tr.st.push(i);try{drum(tr.snd,eng().currentTime)}catch(_){}}else tr.st.splice(j,1);b.classList.toggle('on',j<0);sqSave()});
+$('sq_grid').addEventListener('change',e=>{const sel=e.target.closest('select');if(!sel)return;UR[SQ.slot].tracks[+sel.dataset.r].snd=sel.value;try{drum(sel.value,eng().currentTime)}catch(_){}sqSave()});
+$('sq_add').onclick=()=>{const u=UR[SQ.slot];if(u.tracks.length>=10)return;const used=u.tracks.map(t=>t.snd);u.tracks.push({snd:(DRUMS.find(([k])=>!used.includes(k))||DRUMS[0])[0],st:[]});sqSave();sqDraw()};
 $('sq_slot').onchange=e=>{SQ.slot=e.target.value;sqDraw()};
-$('sq_len').onchange=e=>{const u=UR[SQ.slot];u.len=+e.target.value;for(const k in u.p)u.p[k]=u.p[k].filter(i=>i<u.len);sqSave();sqDraw()};
-$('sq_clr').onclick=()=>{UR[SQ.slot].p={};sqSave();sqDraw()};
+$('sq_len').onchange=e=>{const u=UR[SQ.slot];u.len=+e.target.value;u.tracks.forEach(tr=>tr.st=tr.st.filter(i=>i<u.len));sqSave();sqDraw()};
+$('sq_clr').onclick=()=>{UR[SQ.slot].tracks.forEach(tr=>tr.st=[]);sqSave();sqDraw()};
 function sqStop(){SQ.play=false;$('sq_play').textContent='▶ Écouter';if(S.mode!=='libre')clockOff();sqCur(-1)}
 $('sq_play').onclick=()=>{if(SQ.play)return sqStop();SQ.play=true;$('sq_play').textContent='■ Stop';clockOn()};
 $('c_seq').onclick=()=>{if(I.rhythm[0]==='u')SQ.slot=I.rhythm;sqDraw();$('seq').classList.add('show')};
