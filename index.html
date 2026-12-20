@@ -325,7 +325,7 @@ const LADDER={1:0,3:1,2:2,6:3,4:4,12:5,8:6,9:7,5:8,10:9,7:10,14:11,11:12,13:13,1
 function rightMidis(rv,ch){if(!rv)return[];const base=60+I.key+12*I.oct;
  if(I.right==='bin')return[base+sm(rv-1)];
  return[base+sm(ch[0]+LADDER[rv])]}
-const Q={lv:0,rv:0,ch:[0,'t'],Lg:null,Rg:null,deb:0,tick:0,next:0,step:0};
+const Q={ron:false,lv:0,rv:0,ch:[0,'t'],Lg:null,Rg:null,deb:0,tick:0,next:0,step:0};
 const LP={state:'off',t0:0,len:0,ev:[]};
 const recOn=()=>LP.state==='rec'||LP.state==='over';
 function endGroup(g,kind){if(!g)return;const c=eng(),now=c.currentTime;g.v.forEach(v=>v.stop(now));
@@ -340,7 +340,7 @@ function libreApply(){const c=eng(),now=c.currentTime,lv=lval(),rv=rval();
  render()}
 function loopChordAt(t){if(!(LP.state==='play'||LP.state==='over'))return null;const lt=((t-LP.t0)%LP.len+LP.len)%LP.len;
  const e=LP.ev.find(e=>e.k==='L'&&((lt-e.t+LP.len)%LP.len)<e.dur);return e?e.ch:null}
-function stepAt(n,t){const st=60/I.tempo/4,r=RHY[SQ.play?SQ.slot:I.rhythm];
+function stepAt(n,t){const st=60/I.tempo/4,r=RHY[SQ.play?SQ.slot:(Q.ron?I.rhythm:'none')];
  if(SQ.play&&r[1]){const k=n%r[1];setTimeout(()=>sqCur(k),Math.max(0,(t-eng().currentTime)*1000))}
  if(r[1]){const k=n%r[1];for(const kind in r[2])if(r[2][kind].includes(k))drum(kind,t)}
  const ch=Q.lv?Q.ch:loopChordAt(t);
@@ -355,17 +355,17 @@ function stepAt(n,t){const st=60/I.tempo/4,r=RHY[SQ.play?SQ.slot:I.rhythm];
 function clockOn(at){if(Q.tick)return;const c=eng();Q.next=at||c.currentTime+.05;Q.step=0;
  Q.tick=setInterval(()=>{const c=eng();while(Q.next<c.currentTime+.12){stepAt(Q.step,Q.next);Q.next+=60/I.tempo/4;Q.step++}if(LP.state!=='off'&&S.mode==='libre')libreLCD()},25)}
 function clockOff(){clearInterval(Q.tick);Q.tick=0}
-function libreStop(){endGroup(Q.Lg,'L');endGroup(Q.Rg,'R');Q.Lg=Q.Rg=null;Q.lv=Q.rv=0;clockOff();LP.state='off';LP.ev=[];LP.len=0}
+function libreStop(){Q.ron=false;endGroup(Q.Lg,'L');endGroup(Q.Rg,'R');Q.Lg=Q.Rg=null;Q.lv=Q.rv=0;clockOff();LP.state='off';LP.ev=[];LP.len=0}
 function beep(t,f){if(!sound)return;const c=eng(),o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(master);o.start(t);o.stop(t+.15)}
 function countIn(){const c=eng(),beat=60/I.tempo,t1=c.currentTime+.12,t0=t1+3*beat;clockOff();LP.state='count';LP.cdT=[];
  for(let k=0;k<3;k++){beep(t1+k*beat,k<2?880:1320);LP.cdT.push(setTimeout(()=>{LP.cd=3-k;render()},Math.max(0,(t1+k*beat-c.currentTime)*1000)))}
- LP.cdT.push(setTimeout(()=>{LP.state='rec';LP.t0=t0;LP.ev=[];render()},Math.max(0,(t0-c.currentTime)*1000-8)));
+ LP.cdT.push(setTimeout(()=>{LP.state='rec';LP.t0=t0;LP.ev=[];if(I.rhythm!=='none')Q.ron=true;render()},Math.max(0,(t0-c.currentTime)*1000-8)));
  clockOn(t0);LP.cd=3;render()}
 function recBtn(){const c=eng(),now=c.currentTime;
  if(LP.state==='count'){LP.cdT.forEach(clearTimeout);LP.state='off';render();return}
  clockOn();
  if(LP.state==='off'){countIn();return}
- else if(LP.state==='rec'){let len=now-LP.t0;const beat=60/I.tempo;if(I.rhythm!=='none')len=Math.max(beat,Math.round(len/beat)*beat);LP.len=Math.max(.5,len);LP.state='play';
+ else if(LP.state==='rec'){let len=now-LP.t0;const beat=60/I.tempo;if(Q.ron)len=Math.max(beat,Math.round(len/beat)*beat);LP.len=Math.max(.5,len);LP.state='play';
   LP.ev.forEach(e=>e.t=e.t%LP.len)}
  else LP.state=LP.state==='play'?'over':'play';render()}
 /* réglages */
@@ -385,7 +385,7 @@ function sqDraw(){const u=UR[SQ.slot],n=u.len,g=$('sq_grid'),grp=n===12?3:4;
  g.innerHTML=DR.map(([k,lab])=>`<span>${lab}</span>`+[...Array(n)].map((_,i)=>`<button type="button" data-k="${k}" data-i="${i}" class="${Math.floor(i/grp)%2?'b1':''} ${(u.p[k]||[]).includes(i)?'on':''}" aria-label="${lab} case ${i+1}"></button>`).join('')).join('');
  $('sq_slot').value=SQ.slot;$('sq_len').value=n}
 function sqSave(){store.set('rhy',UR);loadUR()}
-function sqCur(k){if(!$('seq').classList.contains('show'))return;$('sq_grid').querySelectorAll('button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===k))}
+function sqCur(k){if(!$('seq').classList.contains('show')||(!SQ.play&&k>=0))return;$('sq_grid').querySelectorAll('button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===k))}
 $('sq_grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UR[SQ.slot],k=b.dataset.k,i=+b.dataset.i,a=u.p[k]=u.p[k]||[];
  const j=a.indexOf(i);if(j<0){a.push(i);try{drum(k,eng().currentTime)}catch(_){}}else a.splice(j,1);b.classList.toggle('on',j<0);sqSave()});
 $('sq_slot').onchange=e=>{SQ.slot=e.target.value;sqDraw()};
@@ -402,7 +402,7 @@ function libreLCD(){
   const rn=Q.Rg?Q.Rg.ms.map(m=>NOTE_FR[m%12]).join('+'):'';
   $('big').textContent=LP.state==='count'?String(LP.cd):(Q.lv?chordName(Q.ch):'—')+(rn?' · '+rn:'');
   const ls={off:'',count:'PRÊT…',rec:'● REC '+(eng().currentTime-LP.t0).toFixed(1)+'s',play:'⟳ BOUCLE '+LP.len.toFixed(1)+'s',over:'● AJOUT'}[LP.state];
-  $('s3').textContent=(I.rhythm!=='none'?RHY[I.rhythm][0].split(' ')[0].toUpperCase()+' ':'')+'♩'+I.tempo;$('s4').textContent=ls;
+  $('s3').textContent=(I.rhythm!=='none'?(Q.ron?'▶ ':'■ ')+RHY[I.rhythm][0].split(' ')[0].toUpperCase()+' ':'')+'♩'+I.tempo;$('s4').textContent=ls;
   if(LP.state!=='off'&&LP.len){const lt=((eng().currentTime-LP.t0)%LP.len+LP.len)%LP.len;$('bar').style.width=(lt/LP.len*100)+'%'}else $('bar').style.width='0';
 }
 /* interface */
@@ -437,6 +437,7 @@ function render(){
  }else{
   libreLCD();
   tool('⚙ Son',cfgOpen,'Réglages de l’instrument');
+  if(I.rhythm!=='none')tool(Q.ron?'■ Rythme':'▶ Rythme',()=>{Q.ron=!Q.ron;if(Q.ron){clockOff();clockOn()}render()},'Lancer ou arrêter le rythme');
   tool({off:'● Rec',count:'✕ Annuler',rec:'■ Fin',play:'● Ajout',over:'■ Ajout'}[LP.state],recBtn,'Boucle : enregistrer');
   if(LP.len)tool('✕',()=>{LP.state='off';LP.ev=[];LP.len=0;render()},'Effacer la boucle');
  }
