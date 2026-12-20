@@ -1,3 +1,7 @@
 Sons de percussions : Versilian Community Sample Library (VCSL), Versilian Studios LLC.
 Licence Creative Commons CC0 1.0 (domaine public). https://github.com/sgossner/VCSL
 Fichiers convertis en MP3 mono, début de silence retiré, durée raccourcie, volume normalisé.
+
+Clarinette (dossier clar/) : Virtual Playing Orchestra / VSCO 2 Community Edition, Versilian Studios LLC.
+Licence Creative Commons CC0 1.0 (domaine public). https://github.com/sgossner/VSCO-2-CE
+Notes tenues (susLong), nommées par numéro MIDI, début de silence retiré, volume égalisé.

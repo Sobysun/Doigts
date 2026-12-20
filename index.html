@@ -295,7 +295,7 @@ function memFail(why,st){timers.forEach(clearTimeout);timers=[];S.lives--;buzz()
 const NOTE_FR=['Do','Do#','Ré','Mib','Mi','Fa','Fa#','Sol','Lab','La','Sib','Si'];
 const SCALES={maj:['Majeur',[0,2,4,5,7,9,11]],min:['Mineur',[0,2,3,5,7,8,10]],har:['Mineur harmonique',[0,2,3,5,7,8,11]],dor:['Dorien',[0,2,3,5,7,9,10]],
  hij:['Hijaz (oriental)',[0,1,4,5,7,8,10]],and:['Andalouse',[0,1,3,5,7,8,10]],pen:['Pentatonique',[0,2,4,7,9]],blu:['Blues',[0,3,5,6,7,10]],jap:['Japonaise',[0,2,3,7,8]]};
-const INSTS={piano:'Piano',orgue:'Orgue',synthe:'Synthé',oud:'Corde pincée (oud)',cloches:'Cloches'};
+const INSTS={clarinette:'Clarinette (réelle)',piano:'Piano',orgue:'Orgue',synthe:'Synthé',oud:'Corde pincée (oud)',cloches:'Cloches'};
 const LEFTS={tenu:'Accords tenus',arpege:'Arpège automatique',gratte:'Guitare grattée',basse:'Basse + accords'};
 const RIGHTS={acc:'Notes de l’accord (facile)',bin:'Gamme en binaire (15 notes)'};
 const RHY={none:['Aucun'],pop:['Pop',16,{k:[0,7,8],s:[4,12],h:[0,2,4,6,8,10,12,14]}],disco:['Disco',16,{k:[0,4,8,12],s:[4,12],h:[2,6,10,14]}],
@@ -337,12 +337,15 @@ function eng(){const c=ctx();if(master)return c;
  dly=c.createDelay(2);dlyG=c.createGain();dlyG.gain.value=0;const fb=c.createGain();fb.gain.value=.35;
  master.connect(dlyG);dlyG.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(comp);
  noiseB=c.createBuffer(1,c.sampleRate,c.sampleRate);const nd=noiseB.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
- fx();Object.keys(SRAW).forEach(decodeS);return c}
+ fx();Object.keys(SRAW).forEach(decodeS);Object.keys(CRAW).forEach(decodeC);return c}
 function fx(){if(!master)return;dly.delayTime.value=60/I.tempo*.75;dlyG.gain.value=I.echo?.3:0}
 function voice(m,inst,t,dur,vel){
  if(!sound)return{stop(){}};const c=eng();t=Math.max(t||0,c.currentTime);const f=mtof(m),g=c.createGain(),os=[];g.gain.setValueAtTime(0,t);
  const osc=(type,fr,dest)=>{const o=c.createOscillator();o.type=type;o.frequency.value=fr;o._m=fr/f;o.connect(dest);o.start(t);os.push(o);return o};
- if(inst==='orgue'){[1,2,3,4].forEach((h,j)=>{const gg=c.createGain();gg.gain.value=[1,.5,.25,.12][j];gg.connect(g);osc('sine',f*h,gg)});
+ if(inst==='clarinette'){const have=CLAR_N.filter(n=>CLAR[n]);
+  if(have.length){const near=have.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);const src=c.createBufferSource();src.buffer=CLAR[near];src._near=near;src.playbackRate.value=2**((m-near)/12);src.loop=true;src.loopStart=1.1;src.loopEnd=3.9;src.connect(g);src.start(t);os.push(src);g.gain.linearRampToValueAtTime(vel*2.2,t+.035)}
+  else{const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=f*4;lp.connect(g);osc('square',f,lp);g.gain.linearRampToValueAtTime(vel*.5,t+.04)}}
+ else if(inst==='orgue'){[1,2,3,4].forEach((h,j)=>{const gg=c.createGain();gg.gain.value=[1,.5,.25,.12][j];gg.connect(g);osc('sine',f*h,gg)});
   g.gain.linearRampToValueAtTime(vel*.6,t+.03)}
  else if(inst==='synthe'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=1.5;lp.frequency.setValueAtTime(Math.min(3200,f*6),t);lp.frequency.setTargetAtTime(900,t,.25);lp.connect(g);
   osc('sawtooth',f,lp);osc('sawtooth',f*1.007,lp);g.gain.linearRampToValueAtTime(vel*.45,t+.01)}
@@ -354,7 +357,7 @@ function voice(m,inst,t,dur,vel){
  g.connect(master);
  const rel=I.trans==='nette'?.04:.16;
  const stop=at=>{at=Math.max(at||0,c.currentTime);try{g.gain.cancelScheduledValues(at);g.gain.setValueAtTime(g.gain.value,at);g.gain.setTargetAtTime(0,at,rel);os.forEach(o=>o.stop(at+rel*8))}catch(e){}};
- const glide=(m2,dt)=>{const now=c.currentTime,f2=mtof(m2);try{os.forEach(o=>{if(!o._m)return;o.frequency.cancelScheduledValues(now);o.frequency.setValueAtTime(o.frequency.value,now);o.frequency.exponentialRampToValueAtTime(f2*o._m,now+dt)});
+ const glide=(m2,dt)=>{const now=c.currentTime,f2=mtof(m2);try{os.forEach(o=>{if(o._near!=null){o.playbackRate.cancelScheduledValues(now);o.playbackRate.setValueAtTime(o.playbackRate.value,now);o.playbackRate.exponentialRampToValueAtTime(2**((m2-o._near)/12),now+dt);return}if(!o._m)return;o.frequency.cancelScheduledValues(now);o.frequency.setValueAtTime(o.frequency.value,now);o.frequency.exponentialRampToValueAtTime(f2*o._m,now+dt)});
   if(inst==='piano'||inst==='oud'||inst==='cloches'){g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(vel*.75,now+.02);g.gain.setTargetAtTime(inst==='piano'?vel*.12:0,now+.025,inst==='cloches'?1:.42)}}catch(e){}};
  if(dur)stop(t+dur);return{stop,glide}}
 /* vrais sons de percussions : bibliothèque VCSL (Versilian Studios, CC0 domaine public) */
@@ -363,6 +366,10 @@ const SGAIN={cr:.45,ri:.45,oh:.45,h:.5,tr:.4,zil:.45,sh:.6,tb:.6,cb:.5,cv:.6,wb:
 const SALIAS={tm:['th',.82]};
 const SRAW={},SMP={};
 SIDS.forEach(id=>fetch('sons/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){SRAW[id]=b;if(ac)decodeS(id)}}).catch(()=>{}));
+/* clarinette réelle : VSCO 2 CE (Versilian Studios, CC0 domaine public) */
+const CLAR_N=[50,53,58,62,65,70,74,77,82,86,90],CRAW={},CLAR={};
+CLAR_N.forEach(n=>fetch('sons/clar/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){CRAW[n]=b;if(ac)decodeC(n)}}).catch(()=>{}));
+function decodeC(n){const b=CRAW[n];if(!b||CLAR[n])return;delete CRAW[n];ac.decodeAudioData(b).then(buf=>CLAR[n]=buf).catch(()=>{})}
 function decodeS(id){const b=SRAW[id];if(!b||SMP[id])return;delete SRAW[id];ac.decodeAudioData(b).then(buf=>SMP[id]=buf).catch(()=>{})}
 function playS(id,t,rate=1){const c=eng(),src=c.createBufferSource(),g=c.createGain();src.buffer=SMP[id];src.playbackRate.value=rate*(0.985+Math.random()*.03);
  g.gain.value=(SGAIN[id]||.8)*(0.9+Math.random()*.1);src.connect(g);g.connect(master);src.start(t)}
