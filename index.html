@@ -114,6 +114,7 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
   <label>Tempo : <span id="c_tv"></span><input type="range" id="c_tempo" min="60" max="170" step="1"></label>
   <label>Octave mélodie<select id="c_oct"><option value="-1">Grave</option><option value="0">Normale</option><option value="1">Aiguë</option></select></label>
   <label class="ck"><input type="checkbox" id="c_echo"> Écho</label>
+  <label class="ck"><input type="checkbox" id="c_click"> Clic et vibration des boutons</label>
  </div>
  <h3>Main gauche : carte des accords (● = doigt posé, de l'auriculaire à l'index)</h3>
  <div class="cmap" id="cmap"></div>
@@ -139,11 +140,11 @@ const bits=v=>[...Array(N)].map((_,i)=>(v>>(7-i))&1);
 const dots=arr=>arr.slice(0,4).map(b=>b?'●':'○').join('')+' '+arr.slice(4).map(b=>b?'●':'○').join('');
 
 /* son */
-let ac;const ctx=()=>ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+let ac;const ctx=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;try{ac=new A({latencyHint:0})}catch(e){ac=new A()}}if(ac.state==='suspended')ac.resume();return ac};
 function tone(f,d=.2,type='triangle',v=.14){if(!sound)return;try{const c=ctx(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function vOn(i){if(!sound||voices[i])return;try{const c=ctx(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='sine';o.frequency.value=NOTES[i];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.02);o.connect(g).connect(c.destination);o.start(t);voices[i]={o,g}}catch(e){}}
 function vOff(i){const v=voices[i];if(!v)return;try{const t=ac.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.exponentialRampToValueAtTime(.001,t+.2);v.o.stop(t+.25)}catch(e){}delete voices[i]}
-const click=()=>{tone(2200,.02,'square',.03);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}};
+const click=()=>{if(typeof I!=='undefined'&&I.click===false)return;tone(2200,.02,'square',.03);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}};
 const chime=()=>[784,1047].forEach((f,n)=>setTimeout(()=>tone(f,.18,'triangle',.12),n*70));
 const buzz=()=>tone(130,.45,'sawtooth',.12);
 
@@ -188,8 +189,8 @@ addEventListener('blur',()=>[...held].forEach(up));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)[...held].forEach(up)});
 
 function down(i){if(S.edit||held.has(i))return;held.add(i);els[i].classList.add('dn','on');
- if($('ov').classList.contains('show'))return;click();
- if(S.mode==='libre'){clockOn();libreKick()}else if(S.mode==='mem')memDown(i);else tone(NOTES[i],.12,'sine',.08);
+ if($('ov').classList.contains('show'))return;if(S.mode!=='libre')click();else setTimeout(click,0);
+ if(S.mode==='libre'){libreKick();clockOn()}else if(S.mode==='mem')memDown(i);else tone(NOTES[i],.12,'sine',.08);
  changed()}
 function up(i){if(!held.has(i))return;held.delete(i);els[i].classList.remove('dn','on');vOff(i);if(S.mode==='libre')libreKick();changed()}
 
@@ -241,7 +242,7 @@ const RHY={none:['Aucun'],pop:['Pop',16,{k:[0,7,8],s:[4,12],h:[0,2,4,6,8,10,12,1
  reggae:['Reggae',16,{k:[8],s:[8],h:[2,6,10,14]}],maq:['Maqsoum (darbouka)',16,{d:[0,8],t:[2,6,12]}],valse:['Valse',12,{k:[0],h:[4,8]}],six:['6/8 andalou',12,{d:[0,6],t:[3,4,9,10]}]};
 const CH={1:[0,'t'],2:[3,'t'],4:[4,'t'],8:[5,'t'],3:[1,'t'],6:[2,'t'],12:[6,'t'],5:[0,'7'],10:[3,'7'],9:[5,'7'],7:[4,'7'],14:[1,'7'],11:[0,'sus'],13:[3,'add9'],15:[4,'sus']};
 const CH_ORDER=[1,2,4,8,3,6,12,5,10,9,7,14,11,13,15];
-let I=Object.assign({inst:'piano',scale:'maj',key:0,left:'tenu',right:'acc',rhythm:'none',tempo:96,echo:false,oct:0},store.get('inst',{}));
+let I=Object.assign({click:true,inst:'piano',scale:'maj',key:0,left:'tenu',right:'acc',rhythm:'none',tempo:96,echo:false,oct:0},store.get('inst',{}));
 const saveI=()=>store.set('inst',I);
 const mtof=m=>440*2**((m-69)/12);
 const sc=()=>SCALES[I.scale][1];
@@ -293,17 +294,16 @@ function drum(kind,t){if(!sound)return;const c=eng(),g=c.createGain();g.connect(
 const LB=[8,4,2,1],RBIT={4:1,5:2,6:4,7:8};
 const lval=()=>[0,1,2,3].reduce((a,i)=>a+(held.has(i)?LB[i]:0),0);
 const rval=()=>[4,5,6,7].reduce((a,i)=>a+(held.has(i)?RBIT[i]:0),0);
+const LADDER={1:0,3:1,2:2,6:3,4:4,12:5,8:6,9:7,5:8,10:9,7:10,14:11,11:12,13:13,15:14};
 function rightMidis(rv,ch){if(!rv)return[];const base=60+I.key+12*I.oct;
  if(I.right==='bin')return[base+sm(rv-1)];
- const d=ch[0],n=sc().length,T=[d,d+2,d+4,d+n],F=[0,1,2,3].filter(b=>rv&(1<<b));
- if(F.length===2&&F[1]-F[0]===1)return[base+sm(Math.floor((T[F[0]]+T[F[1]])/2)+(F[0]===2?0:0))];
- return F.map(b=>base+sm(T[b]))}
+ return[base+sm(ch[0]+LADDER[rv])]}
 const Q={lv:0,rv:0,ch:[0,'t'],Lg:null,Rg:null,deb:0,tick:0,next:0,step:0};
 const LP={state:'off',t0:0,len:0,ev:[]};
 const recOn=()=>LP.state==='rec'||LP.state==='over';
 function endGroup(g,kind){if(!g)return;const c=eng(),now=c.currentTime;g.v.forEach(v=>v.stop(now));
  if(g.rec&&recOn()){let t=g.t0-LP.t0;if(LP.state==='over')t=((t%LP.len)+LP.len)%LP.len;LP.ev.push({k:kind,t,dur:Math.max(.08,now-g.t0),ms:g.ms,ch:g.ch,keys:g.keys})}}
-function libreKick(){clearTimeout(Q.deb);Q.deb=setTimeout(libreApply,28)}
+function libreKick(){libreApply()}
 function libreApply(){const c=eng(),now=c.currentTime,lv=lval(),rv=rval();
  if(lv!==Q.lv){endGroup(Q.Lg,'L');Q.Lg=null;Q.lv=lv;
   if(lv){Q.ch=CH[lv];const ms=chordMidis(Q.ch);const v=I.left==='tenu'?[...ms.map(m=>voice(m,I.inst,now,0,.07)),voice(ms[0]-12,I.inst,now,0,.1)]:[];
@@ -337,12 +337,12 @@ function recBtn(){const c=eng(),now=c.currentTime;clockOn();
 function fill(id,obj,val){$(id).innerHTML=Object.entries(obj).map(([k,v])=>`<option value="${k}">${Array.isArray(v)?v[0]:v}</option>`).join('');$(id).value=val}
 function cfgOpen(){fill('c_inst',INSTS,I.inst);fill('c_scale',SCALES,I.scale);fill('c_left',LEFTS,I.left);fill('c_right',RIGHTS,I.right);fill('c_rhythm',RHY,I.rhythm);
  $('c_key').innerHTML=NOTE_FR.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('c_key').value=I.key;
- $('c_tempo').value=I.tempo;$('c_oct').value=I.oct;$('c_echo').checked=I.echo;cfgMap();$('cfg').classList.add('show')}
+ $('c_tempo').value=I.tempo;$('c_oct').value=I.oct;$('c_echo').checked=I.echo;$('c_click').checked=I.click!==false;cfgMap();$('cfg').classList.add('show')}
 function cfgMap(){$('c_tv').textContent=I.tempo;
  $('cmap').innerHTML=CH_ORDER.map(v=>`<div><b>${LB.map(b=>v&b?'●':'○').join('')}</b><span>${chordName(CH[v])}</span></div>`).join('');
- $('rhint').textContent=I.right==='acc'?'Main droite : index, majeur, annulaire et auriculaire jouent les notes de l’accord en cours (fondamentale, tierce, quinte, octave). Deux doigts voisins ensemble donnent la note de la gamme qui se trouve entre les deux. Ça sonne toujours juste.':
+ $('rhint').textContent=I.right==='acc'?'Main droite (facile) : la gamme part de la fondamentale de l’accord tenu. Un doigt = notes de l’accord (index 1re, majeur 3e, annulaire 5e, auriculaire 7e). Deux doigts voisins = la note entre les deux (2e, 4e, 6e). Index + auriculaire = octave ; les autres combinaisons montent plus haut. Les 7 notes sont donc toutes accessibles.':
   'Main droite en binaire : index = 1, majeur = 2, annulaire = 4, auriculaire = 8. La somme (1 à 15) choisit la note dans la gamme, de la plus grave à la plus aiguë.'}
-for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo'])$(id).addEventListener('input',e=>{
+for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo','c_click'])$(id).addEventListener('input',e=>{
  const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
 $('cfgok').onclick=()=>$('cfg').classList.remove('show');
 function libreLCD(){
@@ -357,7 +357,7 @@ function libreLCD(){
 /* interface */
 function clear(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);clearTimeout(holdT);S.run=false;els.forEach((e,i)=>{e.classList.remove('flash');if(!held.has(i))e.classList.remove('on')});$('bar').style.width='0'}
 function overlay(t,s,p,b,fn){$('ovt').textContent=t;$('ovs').textContent=s;$('ovp').textContent=p;$('ovb').textContent=b;$('ov').classList.add('show');$('ovb').onclick=()=>{$('ov').classList.remove('show');fn()}}
-function setMode(m){clear();if(S.mode==='libre'&&m!=='libre')libreStop();$('ov').classList.remove('show');S.mode=m;S.phase='idle';S.seq=[];S.score=0;S.target=-1;render()}
+function setMode(m){clear();if(S.mode==='libre'&&m!=='libre')libreStop();if(m==='libre')try{eng()}catch(e){}$('ov').classList.remove('show');S.mode=m;S.phase='idle';S.seq=[];S.score=0;S.target=-1;render()}
 function tool(label,fn,aria){const b=document.createElement('button');b.textContent=label;if(aria)b.setAttribute('aria-label',aria);b.onclick=fn;$('tools').appendChild(b)}
 function full(){const d=document.documentElement,go=d.requestFullscreen||d.webkitRequestFullscreen;try{Promise.resolve(go&&go.call(d)).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
 function render(){
