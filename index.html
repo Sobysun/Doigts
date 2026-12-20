@@ -248,21 +248,45 @@ function gameOver(){S.run=false;cancelAnimationFrame(raf);clearTimeout(holdT);co
  if(S.score>(S.best[k]||0)){S.best[k]=S.score;store.set('best',S.best)}
  overlay(k==='acc'?'Plus de vies':'Temps écoulé',String(S.score),k==='acc'?`accords réussis. Record : ${S.best.acc||0}.`:`nombres formés en 60 s. Record : ${S.best.bin||0}.`,'Rejouer',startRun,'Menu',toMenu)}
 
-/* mémoire : suite de touches et d'accords */
+/* mémoire : suite de touches et d'accords, 3 vies, variante rythme */
 const rnd=()=>Math.floor(Math.random()*N);
-function step(){const len=S.seq.length,p=len<3?0:Math.min(.55,.15+len*.04);
+function keysStep(){const len=S.seq.length,p=len<3?0:Math.min(.55,.15+len*.04);
  if(Math.random()<p){const s=new Set([rnd()]);while(s.size<(len>7&&Math.random()<.3?3:2))s.add(rnd());return[...s].sort((a,b)=>a-b)}return[rnd()]}
-function memStart(){clear();S.seq=[step()];S.pos=0;S.phase='show';render();timers.push(setTimeout(memShow,700))}
-function memShow(){S.phase='show';S.pos=0;S.fresh=[];render();const sp=Math.max(380,640-S.seq.length*18);
- S.seq.forEach((st,n)=>timers.push(setTimeout(()=>{st.forEach(i=>{els[i].classList.add('flash','on');tone(NOTES[i],.3)});setTimeout(()=>st.forEach(i=>{els[i].classList.remove('flash');if(!held.has(i))els[i].classList.remove('on')}),sp*.65)},n*sp)));
- timers.push(setTimeout(()=>{S.phase='input';render()},S.seq.length*sp))}
+function newStep(){const len=S.seq.length,k=keysStep();let b=0;
+ if(len){const g=len<3?[1]:len<6?[1,1,.5,2]:[.5,1,1,1.5,2];b=S.seq[len-1].b+g[Math.floor(Math.random()*g.length)]}return{k,b}}
+const memSpb=()=>60/(S.memRy?Math.min(118,84+S.seq.length*2):100);
+const memTol=()=>Math.max(.13,.28*memSpb());
+const memDur=()=>{const l=S.seq[S.seq.length-1];return l?l.b+1:1};
+function ticks(t0,beats){const spb=memSpb();for(let k=0;k<beats;k++)beep(t0+k*spb,k%4?1000:1500,.035)}
+function memCount(then){const c=eng(),spb=memSpb(),t1=c.currentTime+.12,t0=t1+3*spb;S.phase='count';
+ for(let k=0;k<3;k++){beep(t1+k*spb,k<2?880:1320);timers.push(setTimeout(()=>{S.cd=3-k;render()},Math.max(0,(t1+k*spb-c.currentTime)*1000)))}
+ timers.push(setTimeout(()=>then(t0),Math.max(0,(t0-c.currentTime)*1000-30)));S.cd=3;render()}
+function lightStep(st,d){st.k.forEach(i=>{els[i].classList.add('flash','on');tone(NOTES[i],.3)});setTimeout(()=>st.k.forEach(i=>{els[i].classList.remove('flash');if(!held.has(i))els[i].classList.remove('on')}),d)}
+function memStart(){clear();S.seq=[];S.seq.push(newStep());S.pos=0;S.lives=3;S.fresh=[];memCount(memShow)}
+function memShow(t0){S.phase='show';S.pos=0;S.fresh=[];render();const c=eng();
+ if(S.memRy){const spb=memSpb();t0=t0||c.currentTime+.2;ticks(t0,Math.ceil(memDur()));
+  S.seq.forEach(st=>timers.push(setTimeout(()=>lightStep(st,spb*450),Math.max(0,(t0+st.b*spb-c.currentTime)*1000))));
+  timers.push(setTimeout(()=>memCount(memInput),Math.max(0,(t0+memDur()*spb-c.currentTime)*1000)));return}
+ const sp=Math.max(380,640-S.seq.length*18);
+ S.seq.forEach((st,n)=>timers.push(setTimeout(()=>lightStep(st,sp*.65),n*sp)));
+ timers.push(setTimeout(()=>memInput(0),S.seq.length*sp))}
+function armMiss(){if(!S.memRy)return;const st=S.seq[S.pos],ms=(S.it0+st.b*memSpb()+memTol()-eng().currentTime)*1000;
+ S.missT=setTimeout(()=>{if(S.phase==='input'&&S.seq[S.pos]===st)memFail('tard',st)},Math.max(0,ms));timers.push(S.missT)}
+function memInput(t0){S.phase='input';S.pos=0;S.fresh=[];S.it0=t0;if(S.memRy)ticks(t0,Math.ceil(memDur()));render();armMiss()}
 function memDown(i){if(S.phase!=='input')return;const st=S.seq[S.pos];tone(NOTES[i],.2);
- if(!st.includes(i)){const sc=S.seq.length-1;S.phase='over';if(sc>(S.best.mem||0)){S.best.mem=sc;store.set('best',S.best)}buzz();render();
-  overlay('Raté !',String(sc),`étape${sc>1?'s':''} retenue${sc>1?'s':''}. Il fallait ${st.length>1?'ensemble : ':''}${st.map(fname).join(' + ')}. Record : ${S.best.mem||0}.`,'Rejouer',memStart,'Menu',toMenu);return}
- S.fresh.push(i);
- if(st.every(j=>S.fresh.includes(j)&&held.has(j))){S.pos++;S.fresh=[];
-  if(S.pos===S.seq.length){S.phase='show';S.seq.push(step());timers.push(setTimeout(memShow,800))}}}
-
+ if(!st.k.includes(i))return memFail('touche',st);
+ if(!S.fresh.length)S.ft=eng().currentTime;S.fresh.push(i);
+ if(st.k.every(j=>S.fresh.includes(j)&&held.has(j))){
+  if(S.memRy){const err=S.ft-(S.it0+st.b*memSpb());if(Math.abs(err)>memTol())return memFail(err<0?'tot':'tard',st);clearTimeout(S.missT)}
+  S.pos++;S.fresh=[];
+  if(S.pos===S.seq.length){S.phase='show';S.seq.push(newStep());render();timers.push(setTimeout(()=>S.memRy?memCount(memShow):memShow(),850))}
+  else{render();armMiss()}}}
+function memFail(why,st){timers.forEach(clearTimeout);timers=[];S.lives--;buzz();
+ const need=(st.k.length>1?'ensemble : ':'')+st.k.map(fname).join(' + ');
+ S.msg=why==='touche'?'MAUVAIS DOIGT':why==='tot'?'TROP TOT':'TROP TARD';
+ if(S.lives>0){S.phase='oops';render();timers.push(setTimeout(()=>S.memRy?memCount(memShow):memShow(),1600));return}
+ const sc=S.seq.length-1,bk=S.memRy?'memr':'mem';S.phase='over';if(sc>(S.best[bk]||0)){S.best[bk]=sc;store.set('best',S.best)}render();
+ overlay('Plus de vies',String(sc),`étape${sc>1?'s':''} retenue${sc>1?'s':''}. ${why==='touche'?'Il fallait '+need+'.':why==='tot'?'Trop tôt sur : '+need+'.':'Trop tard sur : '+need+'.'} Record : ${S.best[bk]||0}.`,'Rejouer',memStart,'Menu',toMenu)}
 
 /* ===== INSTRUMENT DU MODE LIBRE ===== */
 const NOTE_FR=['Do','Do#','Ré','Mib','Mi','Fa','Fa#','Sol','Lab','La','Sib','Si'];
@@ -400,7 +424,7 @@ function clockOn(at){if(Q.tick)return;const c=eng();Q.next=at||c.currentTime+.05
  Q.tick=setInterval(()=>{const c=eng();while(Q.next<c.currentTime+.12){stepAt(Q.step,Q.next);Q.next+=60/I.tempo/4;Q.step++}if(LP.state!=='off'&&S.mode==='libre')libreLCD()},25)}
 function clockOff(){clearInterval(Q.tick);Q.tick=0}
 function libreStop(){Q.ron=false;endGroup(Q.Lg,'L');endGroup(Q.Rg,'R');Q.Lg=Q.Rg=null;Q.lv=Q.rv=0;clockOff();LP.state='off';LP.ev=[];LP.len=0}
-function beep(t,f){if(!sound)return;const c=eng(),o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(master);o.start(t);o.stop(t+.15)}
+function beep(t,f,v=.12){if(!sound)return;const c=eng(),o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(master);o.start(t);o.stop(t+.15)}
 function countIn(){const c=eng(),beat=60/I.tempo,t1=c.currentTime+.12,t0=t1+3*beat;clockOff();LP.state='count';LP.cdT=[];
  for(let k=0;k<3;k++){beep(t1+k*beat,k<2?880:1320);LP.cdT.push(setTimeout(()=>{LP.cd=3-k;render()},Math.max(0,(t1+k*beat-c.currentTime)*1000)))}
  LP.cdT.push(setTimeout(()=>{LP.state='rec';LP.t0=t0;LP.ev=[];if(I.rhythm!=='none')Q.ron=true;render()},Math.max(0,(t0-c.currentTime)*1000-8)));
@@ -480,11 +504,12 @@ function render(){
   tool(S.run?'Stop':'Go',()=>S.run?(clear(),render()):startRun());
   if(S.run)tool('Aide',()=>{S.end-=5000;els.forEach((e,i)=>{if(bits(S.target)[i]){e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),700)}})},'Montrer la réponse (coûte 5 s)');
  }else if(S.mode==='mem'){
-  const st=S.seq[S.pos];
-  $('s1').textContent='MEMOIRE';$('s2').textContent='REC '+(S.best.mem||0);
-  $('big').textContent=S.phase==='show'?'REGARDE':S.phase==='input'?`${S.pos}/${S.seq.length}`:'PRET ?';
-  $('s3').textContent=S.phase==='input'&&st&&st.length>1?`ACCORD : ${st.length} DOIGTS`:S.seq.length?'SERIE '+S.seq.length:'2 LED = ENSEMBLE';$('s4').textContent='';
-  tool(S.phase==='idle'||S.phase==='over'?'Go':'Recom.',memStart);
+  const st=S.seq[S.pos],bk=S.memRy?'memr':'mem',idle=S.phase==='idle'||S.phase==='over';
+  $('s1').textContent=S.memRy?'MEMOIRE RYTHME':'MEMOIRE';$('s2').textContent=(idle?'':'♥'.repeat(Math.max(0,S.lives))+'  ')+'REC '+(S.best[bk]||0);
+  $('big').textContent={count:String(S.cd),show:'REGARDE',input:`${S.pos}/${S.seq.length}`,oops:'RATÉ !'}[S.phase]||'PRET ?';
+  $('s3').textContent=S.phase==='oops'?S.msg+' · ON REJOUE':S.phase==='input'&&st&&st.k.length>1?`ACCORD : ${st.k.length} DOIGTS`:S.phase==='input'&&S.memRy?'SUIS LE TEMPO':S.seq.length&&!idle?'SERIE '+S.seq.length:S.memRy?'RESPECTE LE RYTHME':'2 LED = ENSEMBLE';$('s4').textContent='';
+  if(idle){tool('Go',memStart);tool(S.memRy?'Rythme : oui':'Rythme : non',()=>{S.memRy=!S.memRy;store.set('memry',S.memRy);render()},'Mode mémoire avec rythme')}
+  else tool('Recom.',memStart);
  }else{
   libreLCD();
   tool('⚙ Son',cfgOpen,'Réglages de l’instrument');
@@ -499,7 +524,7 @@ function render(){
 document.querySelectorAll('.side [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 function start(d){
- S={edit:false,mode:(d&&['acc','bin','mem','libre'].includes(d.mode))?d.mode:'acc',phase:'idle',seq:[],pos:0,fresh:[],score:0,lives:3,target:-1,run:false,best:store.get('best',{})};
+ S={memRy:store.get('memry',false),edit:false,mode:(d&&['acc','bin','mem','libre'].includes(d.mode))?d.mode:'acc',phase:'idle',seq:[],pos:0,fresh:[],score:0,lives:3,target:-1,run:false,best:store.get('best',{})};
  render();
 }
 window.claude?.hot?.snapshot?.(()=>({mode:S.mode}));
