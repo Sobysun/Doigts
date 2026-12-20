@@ -153,7 +153,10 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 const $=s=>document.getElementById(s);
 const FING=['auriculaire','annulaire','majeur','index'];
 const X=[8,20,32,43,57,68,80,92],Y=[84,63,61,78,78,61,63,84];
-const KB=['a','s','d','f','j','k','l','m'];
+const KB=['q','s','d','f','j','k','l','m'];
+/* touches physiques (marche en AZERTY et en QWERTY) */
+const CODES=['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon'];
+const keyIdx=e=>{let i=CODES.indexOf(e.code);if(i<0)i=KB.indexOf((e.key||'').toLowerCase());return i};
 const NOTES=[262,294,330,392,440,523,587,659];
 const N=8;
 const fname=i=>FING[i<4?i:7-i]+(i<4?' gauche':' droit');
@@ -209,8 +212,8 @@ $('edone').onclick=()=>setEdit(false);
 $('ereset').onclick=()=>{L=JSON.parse(JSON.stringify(DEF));applyLayout();saveL()};
 function setEdit(on){S.edit=on;if(on){clear();[...held].forEach(up)}$('box').classList.toggle('edit',on);render()}
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey)return;const i=KB.indexOf(e.key.toLowerCase());if(i>=0)down(i)});
-addEventListener('keyup',e=>{const i=KB.indexOf(e.key.toLowerCase());if(i>=0)up(i)});
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.target.closest('select,input'))return;const i=keyIdx(e);if(i>=0){e.preventDefault();down(i)}});
+addEventListener('keyup',e=>{const i=keyIdx(e);if(i>=0)up(i)});
 addEventListener('blur',()=>[...held].forEach(up));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)[...held].forEach(up)});
 
