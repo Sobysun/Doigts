@@ -82,6 +82,17 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 .ebar input{width:150px;accent-color:var(--brass)}
 .ebar button{border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:#4a2e1b;color:#f1e6d4}
 .ebar button.ok{background:var(--brass);color:#2a1a10;font-weight:700}
+.dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;border:.08em solid var(--lcdt);margin:0 .05em;vertical-align:middle}
+.dot.t{background:rgba(141,255,207,.3)}.dot.ok{background:#3dff8a;border-color:#3dff8a;box-shadow:0 0 .35em #3dff8a}.dot.bad{background:#ff5a5a;border-color:#ff5a5a;box-shadow:0 0 .3em #ff5a5a}
+.gap{display:inline-block;width:.45em}
+.seqg{display:grid;gap:4px;align-items:center;overflow-x:auto;padding-bottom:4px}
+.seqg span{font-size:13px;color:#cdb89b;white-space:nowrap;padding-right:6px}
+.seqg button{height:34px;min-width:28px;border:0;border-radius:7px;background:#1d110a;box-shadow:inset 0 0 0 1px #5a3c25;padding:0}
+.seqg button.b1{background:#2a1a10}
+.seqg button.on{background:var(--brass);box-shadow:0 0 6px rgba(201,165,74,.7)}
+.seqg button.cur{outline:2px solid var(--lcdt)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}
+.row button{border:0;border-radius:999px;padding:8px 16px;min-height:42px;background:#4a2e1b;color:#f1e6d4}
 .rot{display:none}
 @media (orientation:portrait) and (max-width:760px){.rot{display:grid;position:fixed;inset:0;z-index:9;background:var(--wood2);place-items:center;text-align:center;padding:24px}
  .rot b{font:400 28px/1.1 "Young Serif",serif;display:block;margin:12px 0 8px}}
@@ -111,6 +122,7 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
   <label>Main gauche (accords)<select id="c_left"></select></label>
   <label>Main droite (mélodie)<select id="c_right"></select></label>
   <label>Rythme<select id="c_rhythm"></select></label>
+  <label>&nbsp;<button class="ok" id="c_seq" type="button" style="min-height:40px">Créer un rythme</button></label>
   <label>Tempo : <span id="c_tv"></span><input type="range" id="c_tempo" min="60" max="170" step="1"></label>
   <label>Octave mélodie<select id="c_oct"><option value="-1">Grave</option><option value="0">Normale</option><option value="1">Aiguë</option></select></label>
   <label class="ck"><input type="checkbox" id="c_echo"> Écho</label>
@@ -119,6 +131,16 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
  <h3>Main gauche : carte des accords (● = doigt posé, de l'auriculaire à l'index)</h3>
  <div class="cmap" id="cmap"></div>
  <p class="hint" id="rhint"></p>
+</div></div>
+<div class="cfg" id="seq"><div class="cfgin">
+ <h2>Créer un rythme <button class="ok" id="sq_ok">OK</button></h2>
+ <div class="row fg" style="display:flex">
+  <label>Emplacement<select id="sq_slot"><option value="u1">Perso 1</option><option value="u2">Perso 2</option><option value="u3">Perso 3</option></select></label>
+  <label>Mesure<select id="sq_len"><option value="16">4 temps (16 cases)</option><option value="12">3 temps (12 cases)</option><option value="8">2 temps (8 cases)</option></select></label>
+  <button id="sq_play" type="button">▶ Écouter</button><button id="sq_clr" type="button">Effacer</button>
+ </div>
+ <div class="seqg" id="sq_grid"></div>
+ <p class="hint">Touche les cases pour placer les coups. Une colonne = un quart de temps. Le rythme est enregistré tout seul et apparaît dans la liste « Rythme » des réglages.</p>
 </div></div>
 <div class="ov" id="ov"><div><h2 id="ovt"></h2><div class="sc" id="ovs"></div><p id="ovp"></p><button id="ovb"></button></div></div>
 <div class="rot"><div><div class="phone"></div><b>Tourne ton téléphone</b>Le boîtier se joue en paysage, quatre doigts de chaque main.</div></div>
@@ -137,6 +159,7 @@ let S,sound=true,timers=[],raf=0,holdT=0;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('dd9_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('dd9_'+k,JSON.stringify(v))}catch(e){}}};
 const val=set=>[...set].reduce((a,i)=>a+(1<<(7-i)),0);
 const bits=v=>[...Array(N)].map((_,i)=>(v>>(7-i))&1);
+const live=tb=>'<span style="white-space:nowrap">'+[...Array(N)].map((_,i)=>(i===4?'<span class="gap"></span>':'')+`<span class="dot${tb[i]?' t':''}${held.has(i)?(tb[i]?' ok':' bad'):''}"></span>`).join('')+'</span>';
 const dots=arr=>arr.slice(0,4).map(b=>b?'●':'○').join('')+' '+arr.slice(4).map(b=>b?'●':'○').join('');
 
 /* son */
@@ -240,6 +263,10 @@ const LEFTS={tenu:'Accords tenus',arpege:'Arpège automatique',gratte:'Guitare g
 const RIGHTS={acc:'Notes de l’accord (facile)',bin:'Gamme en binaire (15 notes)'};
 const RHY={none:['Aucun'],pop:['Pop',16,{k:[0,7,8],s:[4,12],h:[0,2,4,6,8,10,12,14]}],disco:['Disco',16,{k:[0,4,8,12],s:[4,12],h:[2,6,10,14]}],
  reggae:['Reggae',16,{k:[8],s:[8],h:[2,6,10,14]}],maq:['Maqsoum (darbouka)',16,{d:[0,8],t:[2,6,12]}],valse:['Valse',12,{k:[0],h:[4,8]}],six:['6/8 andalou',12,{d:[0,6],t:[3,4,9,10]}]};
+const DR=[['k','Grosse caisse'],['s','Caisse claire'],['h','Charley'],['d','Darbouka dum'],['t','Darbouka tek']];
+let UR=store.get('rhy',{});
+function loadUR(){for(const k of['u1','u2','u3']){const u=UR[k]||{len:16,p:{}};UR[k]=u;RHY[k]=['Perso '+k[1]+(Object.values(u.p).some(a=>a&&a.length)?'':' (vide)'),u.len,u.p]}}
+loadUR();
 const CH={1:[0,'t'],2:[3,'t'],4:[4,'t'],8:[5,'t'],3:[1,'t'],6:[2,'t'],12:[6,'t'],5:[0,'7'],10:[3,'7'],9:[5,'7'],7:[4,'7'],14:[1,'7'],11:[0,'sus'],13:[3,'add9'],15:[4,'sus']};
 const CH_ORDER=[1,2,4,8,3,6,12,5,10,9,7,14,11,13,15];
 let I=Object.assign({click:true,inst:'piano',scale:'maj',key:0,left:'tenu',right:'acc',rhythm:'none',tempo:96,echo:false,oct:0},store.get('inst',{}));
@@ -313,7 +340,8 @@ function libreApply(){const c=eng(),now=c.currentTime,lv=lval(),rv=rval();
  render()}
 function loopChordAt(t){if(!(LP.state==='play'||LP.state==='over'))return null;const lt=((t-LP.t0)%LP.len+LP.len)%LP.len;
  const e=LP.ev.find(e=>e.k==='L'&&((lt-e.t+LP.len)%LP.len)<e.dur);return e?e.ch:null}
-function stepAt(n,t){const st=60/I.tempo/4,r=RHY[I.rhythm];
+function stepAt(n,t){const st=60/I.tempo/4,r=RHY[SQ.play?SQ.slot:I.rhythm];
+ if(SQ.play&&r[1]){const k=n%r[1];setTimeout(()=>sqCur(k),Math.max(0,(t-eng().currentTime)*1000))}
  if(r[1]){const k=n%r[1];for(const kind in r[2])if(r[2][kind].includes(k))drum(kind,t)}
  const ch=Q.lv?Q.ch:loopChordAt(t);
  if(ch&&I.left!=='tenu'){const ms=chordMidis(ch);
@@ -324,12 +352,19 @@ function stepAt(n,t){const st=60/I.tempo/4,r=RHY[I.rhythm];
   for(const e of LP.ev){let dl=e.t-lt;if(dl<0)dl+=LP.len;if(dl>=st)continue;const at=t+dl;
    if(e.k==='R'||(e.k==='L'&&I.left==='tenu')){const vel=e.k==='R'?.14:.07;e.ms.forEach(m=>voice(m,I.inst,at,e.dur,vel));if(e.k==='L')voice(e.ms[0]-12,I.inst,at,e.dur,.1)}
    const wait=Math.max(0,(at-eng().currentTime)*1000);setTimeout(()=>e.keys.forEach(i=>{els[i].classList.add('flash');setTimeout(()=>els[i].classList.remove('flash'),Math.min(400,e.dur*1000))}),wait)}}}
-function clockOn(){if(Q.tick)return;const c=eng();Q.next=c.currentTime+.05;Q.step=0;
+function clockOn(at){if(Q.tick)return;const c=eng();Q.next=at||c.currentTime+.05;Q.step=0;
  Q.tick=setInterval(()=>{const c=eng();while(Q.next<c.currentTime+.12){stepAt(Q.step,Q.next);Q.next+=60/I.tempo/4;Q.step++}if(LP.state!=='off'&&S.mode==='libre')libreLCD()},25)}
 function clockOff(){clearInterval(Q.tick);Q.tick=0}
 function libreStop(){endGroup(Q.Lg,'L');endGroup(Q.Rg,'R');Q.Lg=Q.Rg=null;Q.lv=Q.rv=0;clockOff();LP.state='off';LP.ev=[];LP.len=0}
-function recBtn(){const c=eng(),now=c.currentTime;clockOn();
- if(LP.state==='off'){LP.state='rec';LP.t0=now;LP.ev=[]}
+function beep(t,f){if(!sound)return;const c=eng(),o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(master);o.start(t);o.stop(t+.15)}
+function countIn(){const c=eng(),beat=60/I.tempo,t1=c.currentTime+.12,t0=t1+3*beat;clockOff();LP.state='count';LP.cdT=[];
+ for(let k=0;k<3;k++){beep(t1+k*beat,k<2?880:1320);LP.cdT.push(setTimeout(()=>{LP.cd=3-k;render()},Math.max(0,(t1+k*beat-c.currentTime)*1000)))}
+ LP.cdT.push(setTimeout(()=>{LP.state='rec';LP.t0=t0;LP.ev=[];render()},Math.max(0,(t0-c.currentTime)*1000-8)));
+ clockOn(t0);LP.cd=3;render()}
+function recBtn(){const c=eng(),now=c.currentTime;
+ if(LP.state==='count'){LP.cdT.forEach(clearTimeout);LP.state='off';render();return}
+ clockOn();
+ if(LP.state==='off'){countIn();return}
  else if(LP.state==='rec'){let len=now-LP.t0;const beat=60/I.tempo;if(I.rhythm!=='none')len=Math.max(beat,Math.round(len/beat)*beat);LP.len=Math.max(.5,len);LP.state='play';
   LP.ev.forEach(e=>e.t=e.t%LP.len)}
  else LP.state=LP.state==='play'?'over':'play';render()}
@@ -344,13 +379,29 @@ function cfgMap(){$('c_tv').textContent=I.tempo;
   'Main droite en binaire : index = 1, majeur = 2, annulaire = 4, auriculaire = 8. La somme (1 à 15) choisit la note dans la gamme, de la plus grave à la plus aiguë.'}
 for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo','c_click'])$(id).addEventListener('input',e=>{
  const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
+const SQ={play:false,slot:'u1'};
+function sqDraw(){const u=UR[SQ.slot],n=u.len,g=$('sq_grid'),grp=n===12?3:4;
+ g.style.gridTemplateColumns=`auto repeat(${n},minmax(28px,1fr))`;
+ g.innerHTML=DR.map(([k,lab])=>`<span>${lab}</span>`+[...Array(n)].map((_,i)=>`<button type="button" data-k="${k}" data-i="${i}" class="${Math.floor(i/grp)%2?'b1':''} ${(u.p[k]||[]).includes(i)?'on':''}" aria-label="${lab} case ${i+1}"></button>`).join('')).join('');
+ $('sq_slot').value=SQ.slot;$('sq_len').value=n}
+function sqSave(){store.set('rhy',UR);loadUR()}
+function sqCur(k){if(!$('seq').classList.contains('show'))return;$('sq_grid').querySelectorAll('button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===k))}
+$('sq_grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UR[SQ.slot],k=b.dataset.k,i=+b.dataset.i,a=u.p[k]=u.p[k]||[];
+ const j=a.indexOf(i);if(j<0){a.push(i);try{drum(k,eng().currentTime)}catch(_){}}else a.splice(j,1);b.classList.toggle('on',j<0);sqSave()});
+$('sq_slot').onchange=e=>{SQ.slot=e.target.value;sqDraw()};
+$('sq_len').onchange=e=>{const u=UR[SQ.slot];u.len=+e.target.value;for(const k in u.p)u.p[k]=u.p[k].filter(i=>i<u.len);sqSave();sqDraw()};
+$('sq_clr').onclick=()=>{UR[SQ.slot].p={};sqSave();sqDraw()};
+function sqStop(){SQ.play=false;$('sq_play').textContent='▶ Écouter';if(S.mode!=='libre')clockOff();sqCur(-1)}
+$('sq_play').onclick=()=>{if(SQ.play)return sqStop();SQ.play=true;$('sq_play').textContent='■ Stop';clockOn()};
+$('c_seq').onclick=()=>{if(I.rhythm[0]==='u')SQ.slot=I.rhythm;sqDraw();$('seq').classList.add('show')};
+$('sq_ok').onclick=()=>{sqStop();$('seq').classList.remove('show');I.rhythm=SQ.slot;saveI();fx();cfgOpen();render()};
 $('cfgok').onclick=()=>$('cfg').classList.remove('show');
 function libreLCD(){
   $('s1').textContent=SCALES[I.scale][0].toUpperCase().replace('É','E').replace('Ô','O')+' · '+NOTE_FR[I.key].toUpperCase();
   $('s2').textContent=INSTS[I.inst].split(' ')[0].toUpperCase();
   const rn=Q.Rg?Q.Rg.ms.map(m=>NOTE_FR[m%12]).join('+'):'';
-  $('big').textContent=(Q.lv?chordName(Q.ch):'—')+(rn?' · '+rn:'');
-  const ls={off:'',rec:'● REC '+(eng().currentTime-LP.t0).toFixed(1)+'s',play:'⟳ BOUCLE '+LP.len.toFixed(1)+'s',over:'● AJOUT'}[LP.state];
+  $('big').textContent=LP.state==='count'?String(LP.cd):(Q.lv?chordName(Q.ch):'—')+(rn?' · '+rn:'');
+  const ls={off:'',count:'PRÊT…',rec:'● REC '+(eng().currentTime-LP.t0).toFixed(1)+'s',play:'⟳ BOUCLE '+LP.len.toFixed(1)+'s',over:'● AJOUT'}[LP.state];
   $('s3').textContent=(I.rhythm!=='none'?RHY[I.rhythm][0].split(' ')[0].toUpperCase()+' ':'')+'♩'+I.tempo;$('s4').textContent=ls;
   if(LP.state!=='off'&&LP.len){const lt=((eng().currentTime-LP.t0)%LP.len+LP.len)%LP.len;$('bar').style.width=(lt/LP.len*100)+'%'}else $('bar').style.width='0';
 }
@@ -364,10 +415,11 @@ function render(){
  document.querySelectorAll('.side [data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
  const tb=S.target>=0?bits(S.target):Array(N).fill(0),hv=val(held);
  els.forEach((e,i)=>e.classList.toggle('tgt',S.mode==='acc'&&S.run&&!!tb[i]));
+ els.forEach((e,i)=>{e.querySelector('.cap').textContent=S.mode==='bin'?String(1<<(7-i)):KB[i].toUpperCase()});
  $('tools').innerHTML='';
  if(S.mode==='acc'){
   $('s1').textContent='ACCORDS';$('s2').textContent=S.run?'♥'.repeat(S.lives)+'  '+S.score:'REC '+(S.best.acc||0);
-  $('big').textContent=S.run?dots(tb):'●○●○ ○●○●';
+  $('big').innerHTML=live(S.run?tb:[1,0,1,0,0,1,0,1]);
   $('s3').textContent=S.run?'TOI  '+dots(bits(hv)):'POSE LES DOIGTS INDIQUES';$('s4').textContent=S.run?'':'';
   tool(S.run?'Stop':'Go',()=>S.run?(clear(),render()):startRun());
  }else if(S.mode==='bin'){
@@ -385,7 +437,7 @@ function render(){
  }else{
   libreLCD();
   tool('⚙ Son',cfgOpen,'Réglages de l’instrument');
-  tool({off:'● Rec',rec:'■ Fin',play:'● Ajout',over:'■ Ajout'}[LP.state],recBtn,'Boucle : enregistrer');
+  tool({off:'● Rec',count:'✕ Annuler',rec:'■ Fin',play:'● Ajout',over:'■ Ajout'}[LP.state],recBtn,'Boucle : enregistrer');
   if(LP.len)tool('✕',()=>{LP.state='off';LP.ev=[];LP.len=0;render()},'Effacer la boucle');
  }
  tool('✥',()=>setEdit(!S.edit),'Placer les boutons et redimensionner l’écran');
