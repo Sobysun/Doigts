@@ -54,6 +54,8 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 .ov h2{font:400 30px/1.05 "Young Serif",serif;margin:0 0 4px}
 .ov .sc{font:44px/1 "VT323",monospace;color:var(--brass);margin:4px 0 8px}
 .ov p{margin:0 0 12px;max-width:52ch}
+.ovbs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ov button.sec{background:#4a2e1b;color:#f1e6d4}
 .ov button{border:0;border-radius:999px;padding:12px 22px;min-height:44px;background:var(--brass);color:#2a1a10;font-weight:700}
 .rs,.grip{display:none}
 #tools{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;align-content:center;gap:6px}
@@ -145,7 +147,7 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
  <div class="seqg" id="sq_grid"></div>
  <p class="hint">Choisis le son de chaque bande dans sa liste (24 sons), puis touche les cases pour placer les coups. Une colonne = un quart de temps. ✕ supprime une bande. Le rythme est enregistré tout seul et apparaît dans la liste « Rythme » des réglages.</p>
 </div></div>
-<div class="ov" id="ov"><div><h2 id="ovt"></h2><div class="sc" id="ovs"></div><p id="ovp"></p><button id="ovb"></button></div></div>
+<div class="ov" id="ov"><div><h2 id="ovt"></h2><div class="sc" id="ovs"></div><p id="ovp"></p><div class="ovbs"><button id="ovb"></button><button id="ovb2" class="sec"></button></div></div></div>
 <div class="rot"><div><div class="phone"></div><b>Tourne ton téléphone</b>Le boîtier se joue en paysage, quatre doigts de chaque main.</div></div>
 
 <script>
@@ -242,7 +244,7 @@ function loop(){cancelAnimationFrame(raf);const f=()=>{if(!S.run)return;const no
   raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 function gameOver(){S.run=false;cancelAnimationFrame(raf);clearTimeout(holdT);const k=S.mode;
  if(S.score>(S.best[k]||0)){S.best[k]=S.score;store.set('best',S.best)}
- overlay(k==='acc'?'Plus de vies':'Temps écoulé',String(S.score),k==='acc'?`accords réussis. Record : ${S.best.acc||0}.`:`nombres formés en 60 s. Record : ${S.best.bin||0}.`,'Rejouer',startRun)}
+ overlay(k==='acc'?'Plus de vies':'Temps écoulé',String(S.score),k==='acc'?`accords réussis. Record : ${S.best.acc||0}.`:`nombres formés en 60 s. Record : ${S.best.bin||0}.`,'Rejouer',startRun,'Menu',toMenu)}
 
 /* mémoire : suite de touches et d'accords */
 const rnd=()=>Math.floor(Math.random()*N);
@@ -254,7 +256,7 @@ function memShow(){S.phase='show';S.pos=0;S.fresh=[];render();const sp=Math.max(
  timers.push(setTimeout(()=>{S.phase='input';render()},S.seq.length*sp))}
 function memDown(i){if(S.phase!=='input')return;const st=S.seq[S.pos];tone(NOTES[i],.2);
  if(!st.includes(i)){const sc=S.seq.length-1;S.phase='over';if(sc>(S.best.mem||0)){S.best.mem=sc;store.set('best',S.best)}buzz();render();
-  overlay('Raté !',String(sc),`étape${sc>1?'s':''} retenue${sc>1?'s':''}. Il fallait ${st.length>1?'ensemble : ':''}${st.map(fname).join(' + ')}. Record : ${S.best.mem||0}.`,'Rejouer',memStart);return}
+  overlay('Raté !',String(sc),`étape${sc>1?'s':''} retenue${sc>1?'s':''}. Il fallait ${st.length>1?'ensemble : ':''}${st.map(fname).join(' + ')}. Record : ${S.best.mem||0}.`,'Rejouer',memStart,'Menu',toMenu);return}
  S.fresh.push(i);
  if(st.every(j=>S.fresh.includes(j)&&held.has(j))){S.pos++;S.fresh=[];
   if(S.pos===S.seq.length){S.phase='show';S.seq.push(step());timers.push(setTimeout(memShow,800))}}}
@@ -444,7 +446,9 @@ function libreLCD(){
 }
 /* interface */
 function clear(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);clearTimeout(holdT);S.run=false;els.forEach((e,i)=>{e.classList.remove('flash');if(!held.has(i))e.classList.remove('on')});$('bar').style.width='0'}
-function overlay(t,s,p,b,fn){$('ovt').textContent=t;$('ovs').textContent=s;$('ovp').textContent=p;$('ovb').textContent=b;$('ov').classList.add('show');$('ovb').onclick=()=>{$('ov').classList.remove('show');fn()}}
+function overlay(t,s,p,b,fn,b2,fn2){$('ovt').textContent=t;$('ovs').textContent=s;$('ovp').textContent=p;$('ovb').textContent=b;$('ov').classList.add('show');$('ovb').onclick=()=>{$('ov').classList.remove('show');fn()};
+ const x=$('ovb2');x.hidden=!b2;if(b2){x.textContent=b2;x.onclick=()=>{$('ov').classList.remove('show');fn2()}}}
+const toMenu=()=>{clear();S.phase='idle';S.seq=[];S.score=0;S.target=-1;render()};
 function setMode(m){clear();if(S.mode==='libre'&&m!=='libre')libreStop();if(m==='libre')try{eng()}catch(e){}$('ov').classList.remove('show');S.mode=m;S.phase='idle';S.seq=[];S.score=0;S.target=-1;render()}
 function tool(label,fn,aria){const b=document.createElement('button');b.textContent=label;if(aria)b.setAttribute('aria-label',aria);b.onclick=fn;$('tools').appendChild(b)}
 function full(){const d=document.documentElement,go=d.requestFullscreen||d.webkitRequestFullscreen;try{Promise.resolve(go&&go.call(d)).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
