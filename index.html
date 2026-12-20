@@ -363,7 +363,7 @@ const rval=()=>[4,5,6,7].reduce((a,i)=>a+(held.has(i)?RBIT[i]:0),0);
 const LADDER={1:0,3:1,2:2,6:3,4:4,12:5,8:6,9:7};
 function rightMidis(rv,ch){if(!rv)return[];const base=60+I.key+12*I.oct;
  if(I.right==='bin'){let m=base+sm(rv-1);while(m>91)m-=12;return[m]}
- if(!(rv in LADDER))return null; /* doigt posé par accident : on garde la note en cours */
+ if(!(rv in LADDER))rv=rv&8?8:rv&4?4:rv&2?2:1; /* combinaison hors gamme : toujours la note du doigt le plus extérieur */
  let m=base+sm(ch[0]+LADDER[rv]);while(m>88)m-=12;return[m]}
 const Q={ron:false,lv:0,rv:0,ch:[0,'t'],Lg:null,Rg:null,deb:0,tick:0,next:0,step:0};
 const LP={state:'off',t0:0,len:0,ev:[]};
@@ -419,7 +419,7 @@ function cfgOpen(){fill('c_inst',INSTS,I.inst);fill('c_scale',SCALES,I.scale);fi
  $('c_tempo').value=I.tempo;$('c_trans').value=I.trans;$('c_glide').value=I.glide;$('c_oct').value=I.oct;$('c_echo').checked=I.echo;$('c_click').checked=I.click!==false;cfgMap();$('cfg').classList.add('show')}
 function cfgMap(){$('c_tv').textContent=I.tempo;$('c_gv').textContent=I.glide;
  $('cmap').innerHTML=CH_ORDER.map(v=>`<div><b>${LB.map(b=>v&b?'●':'○').join('')}</b><span>${chordName(CH[v])}</span></div>`).join('');
- $('rhint').textContent=I.right==='acc'?'Main droite (facile) : la gamme part de la fondamentale de l’accord tenu. Un doigt = notes de l’accord (index 1re, majeur 3e, annulaire 5e, auriculaire 7e). Deux doigts voisins = la note entre les deux (2e, 4e, 6e). Index + auriculaire = octave. Les autres combinaisons sont ignorées : un doigt posé par accident ne change pas la note.':
+ $('rhint').textContent=I.right==='acc'?'Main droite (facile) : la gamme part de la fondamentale de l’accord tenu. Un doigt = notes de l’accord (index 1re, majeur 3e, annulaire 5e, auriculaire 7e). Deux doigts voisins = la note entre les deux (2e, 4e, 6e). Index + auriculaire = octave. Les autres combinaisons donnent toujours la note du doigt le plus extérieur (le même doigts = la même note, quel que soit l’ordre d’appui).':
   'Main droite en binaire : index = 1, majeur = 2, annulaire = 4, auriculaire = 8. La somme (1 à 15) choisit la note dans la gamme, de la plus grave à la plus aiguë.'}
 for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo','c_click','c_trans','c_glide'])$(id).addEventListener('input',e=>{
  const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct','glide'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
