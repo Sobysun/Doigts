@@ -298,8 +298,8 @@ function chordName(ch){const m=chordMidis(ch),r=m[0],iv=m.map(x=>x-r),t=ch[1];le
 /* moteur audio */
 let master,dlyG,dly,noiseB;
 function eng(){const c=ctx();if(master)return c;
- const comp=c.createDynamicsCompressor();comp.connect(c.destination);
- master=c.createGain();master.gain.value=.8;master.connect(comp);
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.2;comp.connect(c.destination);
+ master=c.createGain();master.gain.value=.6;master.connect(comp);
  const rv=c.createConvolver(),len=c.sampleRate*1.8,b=c.createBuffer(2,len,c.sampleRate);
  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
  rv.buffer=b;const rg=c.createGain();rg.gain.value=.2;master.connect(rg);rg.connect(rv);rv.connect(comp);
@@ -313,11 +313,11 @@ function voice(m,inst,t,dur,vel){
  const osc=(type,fr,dest)=>{const o=c.createOscillator();o.type=type;o.frequency.value=fr;o._m=fr/f;o.connect(dest);o.start(t);os.push(o);return o};
  if(inst==='orgue'){[1,2,3,4].forEach((h,j)=>{const gg=c.createGain();gg.gain.value=[1,.5,.25,.12][j];gg.connect(g);osc('sine',f*h,gg)});
   g.gain.linearRampToValueAtTime(vel*.6,t+.03)}
- else if(inst==='synthe'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(3200,t);lp.frequency.setTargetAtTime(900,t,.25);lp.connect(g);
+ else if(inst==='synthe'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=1.5;lp.frequency.setValueAtTime(Math.min(3200,f*6),t);lp.frequency.setTargetAtTime(900,t,.25);lp.connect(g);
   osc('sawtooth',f,lp);osc('sawtooth',f*1.007,lp);g.gain.linearRampToValueAtTime(vel*.45,t+.01)}
  else if(inst==='oud'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(5000,t);lp.frequency.setTargetAtTime(f*2.2,t,.07);lp.connect(g);
   osc('sawtooth',f,lp);g.gain.linearRampToValueAtTime(vel*.9,t+.004);g.gain.setTargetAtTime(0,t+.005,.4)}
- else if(inst==='cloches'){const mg=c.createGain();mg.gain.setValueAtTime(f*3,t);mg.gain.setTargetAtTime(0,t,.5);const car=osc('sine',f,g);const mo=c.createOscillator();mo.frequency.value=f*3.5;mo._m=3.5;mo.connect(mg);mg.connect(car.frequency);mo.start(t);os.push(mo);
+ else if(inst==='cloches'){const mg=c.createGain();mg.gain.setValueAtTime(f*(f>800?1.2:2.4),t);mg.gain.setTargetAtTime(0,t,.5);const car=osc('sine',f,g);const mo=c.createOscillator();mo.frequency.value=f*3.5;mo._m=3.5;mo.connect(mg);mg.connect(car.frequency);mo.start(t);os.push(mo);
   g.gain.linearRampToValueAtTime(vel*.8,t+.003);g.gain.setTargetAtTime(0,t+.005,1)}
  else{const g2=c.createGain();g2.gain.value=.3;g2.connect(g);osc('triangle',f,g);osc('sine',f*2,g2);g.gain.linearRampToValueAtTime(vel,t+.005);g.gain.setTargetAtTime(vel*.12,t+.01,.45)}
  g.connect(master);
@@ -360,10 +360,11 @@ function drum(kind,t){if(!sound)return;const c=eng();
 const LB=[8,4,2,1],RBIT={4:1,5:2,6:4,7:8};
 const lval=()=>[0,1,2,3].reduce((a,i)=>a+(held.has(i)?LB[i]:0),0);
 const rval=()=>[4,5,6,7].reduce((a,i)=>a+(held.has(i)?RBIT[i]:0),0);
-const LADDER={1:0,3:1,2:2,6:3,4:4,12:5,8:6,9:7,5:8,10:9,7:10,14:11,11:12,13:13,15:14};
+const LADDER={1:0,3:1,2:2,6:3,4:4,12:5,8:6,9:7};
 function rightMidis(rv,ch){if(!rv)return[];const base=60+I.key+12*I.oct;
- if(I.right==='bin')return[base+sm(rv-1)];
- return[base+sm(ch[0]+LADDER[rv])]}
+ if(I.right==='bin'){let m=base+sm(rv-1);while(m>91)m-=12;return[m]}
+ if(!(rv in LADDER))return null; /* doigt posé par accident : on garde la note en cours */
+ let m=base+sm(ch[0]+LADDER[rv]);while(m>88)m-=12;return[m]}
 const Q={ron:false,lv:0,rv:0,ch:[0,'t'],Lg:null,Rg:null,deb:0,tick:0,next:0,step:0};
 const LP={state:'off',t0:0,len:0,ev:[]};
 const recOn=()=>LP.state==='rec'||LP.state==='over';
@@ -376,6 +377,7 @@ function libreApply(){const c=eng(),now=c.currentTime,lv=lval(),rv=rval();
   if(lv){Q.ch=CH[lv];const ms=chordMidis(Q.ch);const v=I.left==='tenu'?[...ms.map(m=>voice(m,I.inst,now,0,.07)),voice(ms[0]-12,I.inst,now,0,.1)]:[];
    Q.Lg={t0:now,v,ms,ch:Q.ch,keys:[0,1,2,3].filter(i=>held.has(i)),rec:true}}}
  if(rv!==Q.rv){const ms=rv?rightMidis(rv,Q.ch):[],keys=[4,5,6,7].filter(i=>held.has(i));
+  if(ms===null){Q.rv=rv;render();return}
   if(I.trans==='glisse'&&Q.Rg&&Q.Rg.v.length===1&&ms.length===1){recGroup(Q.Rg,'R',now);Q.Rg.v[0].glide(ms[0],I.glide/1000);Q.Rg={t0:now,ms,v:Q.Rg.v,keys,rec:true};Q.rv=rv}
   else{endGroup(Q.Rg,'R');Q.Rg=null;Q.rv=rv;
    if(rv)Q.Rg={t0:now,ms,v:ms.map(m=>voice(m,I.inst,now,0,.14)),keys,rec:true}}}
@@ -417,7 +419,7 @@ function cfgOpen(){fill('c_inst',INSTS,I.inst);fill('c_scale',SCALES,I.scale);fi
  $('c_tempo').value=I.tempo;$('c_trans').value=I.trans;$('c_glide').value=I.glide;$('c_oct').value=I.oct;$('c_echo').checked=I.echo;$('c_click').checked=I.click!==false;cfgMap();$('cfg').classList.add('show')}
 function cfgMap(){$('c_tv').textContent=I.tempo;$('c_gv').textContent=I.glide;
  $('cmap').innerHTML=CH_ORDER.map(v=>`<div><b>${LB.map(b=>v&b?'●':'○').join('')}</b><span>${chordName(CH[v])}</span></div>`).join('');
- $('rhint').textContent=I.right==='acc'?'Main droite (facile) : la gamme part de la fondamentale de l’accord tenu. Un doigt = notes de l’accord (index 1re, majeur 3e, annulaire 5e, auriculaire 7e). Deux doigts voisins = la note entre les deux (2e, 4e, 6e). Index + auriculaire = octave ; les autres combinaisons montent plus haut. Les 7 notes sont donc toutes accessibles.':
+ $('rhint').textContent=I.right==='acc'?'Main droite (facile) : la gamme part de la fondamentale de l’accord tenu. Un doigt = notes de l’accord (index 1re, majeur 3e, annulaire 5e, auriculaire 7e). Deux doigts voisins = la note entre les deux (2e, 4e, 6e). Index + auriculaire = octave. Les autres combinaisons sont ignorées : un doigt posé par accident ne change pas la note.':
   'Main droite en binaire : index = 1, majeur = 2, annulaire = 4, auriculaire = 8. La somme (1 à 15) choisit la note dans la gamme, de la plus grave à la plus aiguë.'}
 for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo','c_click','c_trans','c_glide'])$(id).addEventListener('input',e=>{
  const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct','glide'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
