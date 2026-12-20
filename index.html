@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Dix doigts</title>
-<meta name="claude:search" content="Un jouet en bois à huit boutons poussoirs répartis sur toute la largeur de l'écran en paysage, quatre par main, à jouer avec plusieurs doigts en même temps : un doigt posé vaut 1, levé vaut 0. Un grand écran vert rétro en haut. Modes : accords à reproduire, binaire (former un nombre avec ses doigts), mémoire façon Simon et mode libre musical.">
+<meta name="claude:search" content="Un jouet en bois à huit boutons poussoirs que l'on place où l'on veut sur l'écran en paysage, avec un écran redimensionnable, quatre par main, à jouer avec plusieurs doigts en même temps : un doigt posé vaut 1, levé vaut 0. Un grand écran vert rétro en haut. Modes : accords à reproduire, binaire (former un nombre avec ses doigts), mémoire façon Simon et mode libre musical.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#3e2414">
 <meta name="mobile-web-app-capable" content="yes">
@@ -30,20 +30,20 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
  background:repeating-linear-gradient(97deg,rgba(255,255,255,.035) 0 3px,transparent 3px 11px),repeating-linear-gradient(93deg,rgba(0,0,0,.12) 0 1px,transparent 1px 23px),linear-gradient(170deg,#7a4a2a,var(--wood) 45%,var(--wood2))}
 .screw{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3dc96,var(--brass) 55%,#7a5d1d)}
 .screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:#6b4f17;transform:rotate(35deg)}
-.top{position:absolute;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));height:40%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:stretch}
+.top{position:absolute;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:stretch}
 .side{display:flex;flex-direction:column;gap:6px;justify-content:center}
 .side button{border:0;border-radius:12px;padding:6px 10px;min-height:38px;min-width:44px;background:#2b190e;color:#e9d7bd;font-size:14px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.4)}
 .side button[aria-pressed=true]{background:var(--brass);color:#2a1a10;font-weight:700}
-.lcd{background:var(--lcd);border:5px solid #1c120b;border-radius:12px;padding:6px 14px;font-family:"VT323",monospace;color:var(--lcdt);text-shadow:0 0 6px rgba(141,255,207,.55);box-shadow:inset 0 0 22px rgba(0,0,0,.75);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.lcd{container-type:size;background:var(--lcd);border:5px solid #1c120b;border-radius:12px;padding:6px 14px;font-family:"VT323",monospace;color:var(--lcdt);text-shadow:0 0 6px rgba(141,255,207,.55);box-shadow:inset 0 0 22px rgba(0,0,0,.75);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
 .l1{display:flex;justify-content:space-between;gap:10px;font-size:clamp(18px,5vh,26px)}
-.big{display:grid;place-items:center;font-size:clamp(34px,15vh,74px);line-height:1;letter-spacing:.06em;white-space:nowrap}
+.big{display:grid;place-items:center;font-size:clamp(24px,min(46cqh,10cqw),120px);line-height:1;letter-spacing:.06em;white-space:nowrap}
 .l3{display:flex;justify-content:space-between;gap:10px;font-size:clamp(16px,4.6vh,24px);color:#5fd3a6}
 .bar{height:5px;background:#173a2f;border-radius:3px;margin:2px 0;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--lcdt)}
 .k{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7px}
 .led{width:15px;height:15px;border-radius:50%;background:#1b2a24;box-shadow:inset 0 2px 3px rgba(0,0,0,.7),0 0 0 2px #2a1a10,0 0 0 3px var(--brass)}
 .on .led{background:var(--led);box-shadow:0 0 16px var(--led),0 0 4px #fff inset,0 0 0 2px #2a1a10,0 0 0 3px var(--brass)}
 .tgt .led{box-shadow:inset 0 2px 3px rgba(0,0,0,.7),0 0 0 2px #2a1a10,0 0 0 3px var(--brass),0 0 0 6px rgba(111,245,200,.55)}
-.pb{--s:min(21vh,11.5vw);width:var(--s);height:var(--s);border-radius:50%;border:0;padding:0;touch-action:none;
+.pb{width:var(--s);height:var(--s);border-radius:50%;border:0;padding:0;touch-action:none;
  background:radial-gradient(circle at 50% 40%,#d9d6cf,#8d8a84 55%,#4b4945);box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 0 0 2px #2b2825;display:grid;place-items:center}
 .cap{width:74%;height:74%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f6e3c2,#d4b082 60%,#a77e4c);
  box-shadow:0 5px 0 #6e4626,0 7px 8px rgba(0,0,0,.45),inset 0 -2px 4px rgba(0,0,0,.2);transition:transform .03s,box-shadow .03s;display:grid;place-items:center;color:#7a5532;font:700 13px/1 "DM Sans",sans-serif}
@@ -55,6 +55,18 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 .ov .sc{font:44px/1 "VT323",monospace;color:var(--brass);margin:4px 0 8px}
 .ov p{margin:0 0 12px;max-width:52ch}
 .ov button{border:0;border-radius:999px;padding:12px 22px;min-height:44px;background:var(--brass);color:#2a1a10;font-weight:700}
+.rs,.grip{display:none}
+.edit .k,.edit .top{outline:2px dashed rgba(201,165,74,.9);outline-offset:4px;border-radius:14px;cursor:move}
+.edit .top>*{pointer-events:none}
+.edit .rs{display:block;position:absolute;right:-12px;bottom:-12px;width:34px;height:34px;border-radius:50%;background:var(--brass);box-shadow:0 2px 6px rgba(0,0,0,.5);cursor:nwse-resize;pointer-events:auto!important;touch-action:none}
+.edit .rs::after{content:"";position:absolute;inset:10px;border-right:3px solid #2a1a10;border-bottom:3px solid #2a1a10}
+.ebar{display:none;position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);z-index:4;background:rgba(30,18,10,.92);border:2px solid var(--brass);border-radius:16px;padding:10px 14px;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:min(560px,90vw);touch-action:none;cursor:move}
+.edit~.ebar{display:flex}
+.ebar p{margin:0;width:100%;text-align:center;font-size:14px;color:#e9d7bd}
+.ebar label{display:flex;align-items:center;gap:8px;font-size:14px}
+.ebar input{width:150px;accent-color:var(--brass)}
+.ebar button{border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:#4a2e1b;color:#f1e6d4}
+.ebar button.ok{background:var(--brass);color:#2a1a10;font-weight:700}
 .rot{display:none}
 @media (orientation:portrait) and (max-width:760px){.rot{display:grid;position:fixed;inset:0;z-index:9;background:var(--wood2);place-items:center;text-align:center;padding:24px}
  .rot b{font:400 28px/1.1 "Young Serif",serif;display:block;margin:12px 0 8px}}
@@ -63,7 +75,7 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 </style>
 <div class="box" id="box">
  <i class="screw" style="left:8px;top:8px"></i><i class="screw" style="right:8px;top:8px"></i><i class="screw" style="left:8px;bottom:8px"></i><i class="screw" style="right:8px;bottom:8px"></i>
- <div class="top">
+ <div class="top" id="top"><span class="rs" id="rs" aria-label="Redimensionner l'écran"></span>
   <div class="side" role="group" aria-label="Mode">
    <button data-m="acc" aria-pressed="true">Accords</button><button data-m="bin" aria-pressed="false">Binaire</button><button data-m="mem" aria-pressed="false">Mémoire</button><button data-m="libre" aria-pressed="false">Libre</button>
   </div>
@@ -72,6 +84,9 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
  </div>
  <div id="keys"></div>
 </div>
+<div class="ebar" id="ebar"><p>Glisse boutons et écran. Rond doré ↘ = taille de l'écran. Ce panneau se glisse aussi.</p>
+ <label>Boutons <input type="range" id="ksize" min="10" max="34" step="1"></label>
+ <button id="ereset">Réinitialiser</button><button class="ok" id="edone">Terminé</button></div>
 <div class="ov" id="ov"><div><h2 id="ovt"></h2><div class="sc" id="ovs"></div><p id="ovp"></p><button id="ovb"></button></div></div>
 <div class="rot"><div><div class="phone"></div><b>Tourne ton téléphone</b>Le boîtier se joue en paysage, quatre doigts de chaque main.</div></div>
 
@@ -101,22 +116,46 @@ const chime=()=>[784,1047].forEach((f,n)=>setTimeout(()=>tone(f,.18,'triangle',.
 const buzz=()=>tone(130,.45,'sawtooth',.12);
 
 /* boutons : doigt posé = 1, doigt levé = 0 */
+const DEF={keys:X.map((x,i)=>({x,y:Y[i]})),size:21,top:{x:2,y:2,w:96,h:40}};
+let L=store.get('layout',null);if(!L||!L.keys||L.keys.length!==N)L=JSON.parse(JSON.stringify(DEF));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function applyLayout(){
+ $('box').style.setProperty('--s',`min(${L.size}vh,${(L.size*.55).toFixed(1)}vw)`);
+ els.forEach((e,i)=>{e.style.left=L.keys[i].x+'%';e.style.top=L.keys[i].y+'%'});
+ const t=$('top').style;t.left=L.top.x+'%';t.top=L.top.y+'%';t.width=L.top.w+'%';t.height=L.top.h+'%';
+ $('ksize').value=L.size}
+const saveL=()=>store.set('layout',L);
+/* glisser : en % de l'écran */
+function drag(e,el,onMove){e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId)}catch(_){}
+ const sx=e.clientX,sy=e.clientY,W=innerWidth,H=innerHeight;
+ const mv=ev=>{onMove((ev.clientX-sx)/W*100,(ev.clientY-sy)/H*100)};
+ const end=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);saveL()};
+ el.addEventListener('pointermove',mv);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 const els=[];
 for(let i=0;i<N;i++){
  const w=document.createElement('div');w.className='k';w.style.left=X[i]+'%';w.style.top=Y[i]+'%';
  w.innerHTML=`<span class="led"></span><button class="pb" aria-label="${fname(i)}"><span class="cap">${KB[i].toUpperCase()}</span></button>`;
  $('keys').appendChild(w);els[i]=w;
  const b=w.querySelector('.pb');
- b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}down(i)});
+ b.addEventListener('pointerdown',e=>{if(S.edit){const o={...L.keys[i]};drag(e,b,(dx,dy)=>{L.keys[i].x=clamp(o.x+dx,3,97);L.keys[i].y=clamp(o.y+dy,5,95);applyLayout()});return}
+  e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}down(i)});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>up(i));
 }
+applyLayout();
+$('top').addEventListener('pointerdown',e=>{if(!S.edit||e.target.id==='rs')return;const o={...L.top};drag(e,$('top'),(dx,dy)=>{L.top.x=clamp(o.x+dx,0,100-L.top.w);L.top.y=clamp(o.y+dy,0,100-L.top.h);applyLayout()})});
+$('rs').addEventListener('pointerdown',e=>{if(!S.edit)return;const o={...L.top};drag(e,$('rs'),(dx,dy)=>{L.top.w=clamp(o.w+dx,30,100-L.top.x);L.top.h=clamp(o.h+dy,22,100-L.top.y);applyLayout()})});
+{let ex=0,ey=0;$('ebar').addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;const b=$('ebar'),ox=ex,oy=ey;drag(e,b,(dx,dy)=>{ex=ox+dx*innerWidth/100;ey=oy+dy*innerHeight/100;b.style.transform=`translate(calc(-50% + ${ex}px),calc(-50% + ${ey}px))`})})}
+$('ksize').addEventListener('input',e=>{L.size=+e.target.value;applyLayout();saveL()});
+$('edone').onclick=()=>setEdit(false);
+$('ereset').onclick=()=>{L=JSON.parse(JSON.stringify(DEF));applyLayout();saveL()};
+function setEdit(on){S.edit=on;if(on){clear();[...held].forEach(up)}$('box').classList.toggle('edit',on);render()}
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey)return;const i=KB.indexOf(e.key.toLowerCase());if(i>=0)down(i)});
 addEventListener('keyup',e=>{const i=KB.indexOf(e.key.toLowerCase());if(i>=0)up(i)});
 addEventListener('blur',()=>[...held].forEach(up));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)[...held].forEach(up)});
 
-function down(i){if(held.has(i))return;held.add(i);els[i].classList.add('dn','on');
+function down(i){if(S.edit||held.has(i))return;held.add(i);els[i].classList.add('dn','on');
  if($('ov').classList.contains('show'))return;click();
  if(S.mode==='libre')vOn(i);else if(S.mode==='mem')memDown(i);else tone(NOTES[i],.12,'sine',.08);
  changed()}
@@ -190,13 +229,14 @@ function render(){
   $('s1').textContent='LIBRE';$('s2').textContent=held.size+' DOIGT'+(held.size>1?'S':'');
   $('big').textContent=dots(bits(hv));$('s3').textContent=`${bits(hv).join('')} = ${hv}`;$('s4').textContent='';
  }
+ tool('✥',()=>setEdit(!S.edit),'Placer les boutons et redimensionner l’écran');
  tool(sound?'♪':'♪ off',()=>{sound=!sound;if(!sound)Object.keys(voices).forEach(vOff);render()},'Activer ou couper le son');
  if(document.fullscreenEnabled||document.webkitFullscreenEnabled)tool('⛶',full,'Plein écran');
 }
 document.querySelectorAll('.side [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 function start(d){
- S={mode:(d&&['acc','bin','mem','libre'].includes(d.mode))?d.mode:'acc',phase:'idle',seq:[],pos:0,fresh:[],score:0,lives:3,target:-1,run:false,best:store.get('best',{})};
+ S={edit:false,mode:(d&&['acc','bin','mem','libre'].includes(d.mode))?d.mode:'acc',phase:'idle',seq:[],pos:0,fresh:[],score:0,lives:3,target:-1,run:false,best:store.get('best',{})};
  render();
 }
 window.claude?.hot?.snapshot?.(()=>({mode:S.mode}));
