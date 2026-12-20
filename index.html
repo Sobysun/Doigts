@@ -89,8 +89,8 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 .gap{display:inline-block;width:.45em}
 .seqg{display:grid;gap:4px;align-items:center;overflow-x:auto;padding-bottom:4px}
 .seqg select{font:14px "DM Sans",sans-serif;min-height:34px;border-radius:8px;border:1px solid #6b4a2e;background:#1d110a;color:#f1e6d4;padding:2px 4px;max-width:170px}
-.seqg button.bar{margin-left:8px}
-.seqg select{position:sticky;left:0;z-index:1}
+.seqg .sep{display:block;width:2px;height:28px;margin:auto;background:#6b4a2e;border-radius:1px}
+.seqg select{position:sticky;left:0;z-index:2;box-shadow:6px 0 6px -2px #2b190e}
 .seqg button.del{min-width:30px;background:transparent;box-shadow:none;color:#cdb89b;font-size:15px}
 .row button:disabled{opacity:.4}
 .seqg span{font-size:13px;color:#cdb89b;white-space:nowrap;padding-right:6px}
@@ -466,8 +466,8 @@ for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_temp
  const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct','glide'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
 const SQ={play:false,slot:'u1'};
 function sqDraw(){const u=UR[SQ.slot],n=u.len,g=$('sq_grid'),grp=4,bar=u.meter*4,opts=DRUMS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
- g.style.gridTemplateColumns=`minmax(120px,auto) repeat(${n},minmax(26px,1fr)) auto`;
- g.innerHTML=u.tracks.map((tr,r)=>`<select data-r="${r}" aria-label="Son de la bande ${r+1}">${opts}</select>`+[...Array(n)].map((_,i)=>`<button type="button" data-r="${r}" data-i="${i}" class="${Math.floor(i/grp)%2?'b1':''} ${i&&i%bar===0?'bar':''} ${tr.st.includes(i)?'on':''}" aria-label="Bande ${r+1} case ${i+1}"></button>`).join('')+`<button type="button" class="del" data-del="${r}" aria-label="Supprimer la bande ${r+1}">✕</button>`).join('');
+ const nb=Math.ceil(n/bar);g.style.gridTemplateColumns=`minmax(120px,auto) `+[...Array(nb)].map((_,j)=>`repeat(${Math.min(bar,n-j*bar)},minmax(28px,1fr))`).join(' 10px ')+' auto';
+ g.innerHTML=u.tracks.map((tr,r)=>`<select data-r="${r}" aria-label="Son de la bande ${r+1}">${opts}</select>`+[...Array(n)].map((_,i)=>`<button type="button" data-r="${r}" data-i="${i}" class="${Math.floor(i/grp)%2?'b1':''} ${tr.st.includes(i)?'on':''}" aria-label="Bande ${r+1} case ${i+1}"></button>`+(i<n-1&&(i+1)%bar===0?'<i class="sep"></i>':'')).join('')+`<button type="button" class="del" data-del="${r}" aria-label="Supprimer la bande ${r+1}">✕</button>`).join('');
  g.querySelectorAll('select').forEach(sel=>sel.value=u.tracks[+sel.dataset.r].snd);
  $('sq_add').disabled=u.tracks.length>=10;$('sq_slot').value=SQ.slot;$('sq_meter').value=u.meter;$('sq_bars').value=Math.max(1,Math.round(n/bar))}
 function sqSave(){store.set('rhy',UR);loadUR()}
