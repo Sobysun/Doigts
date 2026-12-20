@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Dix doigts</title>
+<meta name="claude:search" content="Un jouet-casse-tête en bois à huit boutons poussoirs, quatre par main, à jouer en mode paysage avec plusieurs doigts en même temps. Une LED au-dessus de chaque bouton et un petit écran vert intégré. Trois modes : défis logiques pour allumer le bon motif de LED, un mode mémoire façon Simon avec des accords à plusieurs doigts, et un mode libre où chaque bouton joue une note tant qu'on appuie.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3e2414">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=DM+Sans:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e8dcc6,#15100c);--ink:light-dark(#2a1a10,#f1e6d4);--soft:light-dark(#6b5442,#b9a68f);--wood:#5a3620;--wood2:#3e2414;--brass:#c9a54a;--led:#6ff5c8;--lcd:#0f2a22;--lcdt:#8dffcf}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "DM Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.box{position:fixed;inset:0;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.8fr) minmax(0,1fr);gap:10px;align-items:stretch;touch-action:none;
+ background:repeating-linear-gradient(97deg,rgba(255,255,255,.035) 0 3px,transparent 3px 11px),repeating-linear-gradient(93deg,rgba(0,0,0,.12) 0 1px,transparent 1px 23px),linear-gradient(160deg,#7a4a2a,var(--wood) 45%,var(--wood2))}
+.screw{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3dc96,var(--brass) 55%,#7a5d1d)}
+.screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:#6b4f17;transform:rotate(35deg)}
+.mid{display:flex;flex-direction:column;gap:8px;justify-content:center;z-index:1}
+h1{font:400 22px/1 "Young Serif",serif;margin:0;color:#f1e1c4;text-align:center}
+.lcd{background:var(--lcd);border:4px solid #1c120b;border-radius:10px;padding:6px 10px;font:20px/1.12 "VT323",monospace;color:var(--lcdt);text-shadow:0 0 6px rgba(141,255,207,.55);box-shadow:inset 0 0 18px rgba(0,0,0,.7);display:grid;gap:1px}
+.lcd .l1{display:flex;justify-content:space-between;gap:8px}.lcd .l3{color:#5fd3a6;font-size:17px}
+.tabs,.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tabs button,.tools button{border:0;border-radius:999px;padding:8px 12px;min-height:40px;background:#2b190e;color:#e9d7bd;font-size:14px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.4)}
+.tabs button[aria-pressed=true]{background:var(--brass);color:#2a1a10;font-weight:700}
+.hand{position:relative}
+.k{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
+.led{width:14px;height:14px;border-radius:50%;background:#1b2a24;box-shadow:inset 0 2px 3px rgba(0,0,0,.7),0 0 0 2px #2a1a10,0 0 0 3px var(--brass);transition:background .08s,box-shadow .08s}
+.on .led{background:var(--led);box-shadow:0 0 14px var(--led),0 0 4px #fff inset,0 0 0 2px #2a1a10,0 0 0 3px var(--brass)}
+/* bouton poussoir : collerette métal + capuchon */
+.pb{--s:clamp(58px,min(15vh,11vw),84px);width:var(--s);height:var(--s);border-radius:50%;border:0;padding:0;touch-action:none;
+ background:radial-gradient(circle at 50% 40%,#d9d6cf,#8d8a84 55%,#4b4945);box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 0 0 2px #2b2825;display:grid;place-items:center}
+.cap{width:72%;height:72%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f6e3c2,#d4b082 60%,#a77e4c);
+ box-shadow:0 5px 0 #6e4626,0 7px 8px rgba(0,0,0,.45),inset 0 -2px 4px rgba(0,0,0,.2);transition:transform .04s,box-shadow .04s;display:grid;place-items:center;color:#7a5532;font-size:12px;font-weight:700}
+.dn .cap{transform:translateY(4px);box-shadow:0 1px 0 #6e4626,0 2px 3px rgba(0,0,0,.45),inset 0 2px 5px rgba(0,0,0,.3)}
+.flash .cap{background:radial-gradient(circle at 40% 30%,#e9fff6,#9ff0d0 60%,#5cc79f)}
+.tg{width:10px;height:10px;border-radius:50%;border:2px solid rgba(233,215,189,.55);visibility:hidden}
+.defi .tg{visibility:visible}.tg.t{background:var(--led);border-color:var(--led)}
+.ov{position:fixed;inset:0;background:rgba(20,12,7,.8);display:none;place-items:center;text-align:center;color:#f1e6d4;padding:20px;z-index:5}
+.ov.show{display:grid}
+.ov h2{font:400 30px/1.05 "Young Serif",serif;margin:0 0 4px}
+.stars{font-size:34px;letter-spacing:6px;color:var(--brass);margin:2px 0 8px}
+.ov p{margin:0 0 12px;max-width:46ch}
+.ov button{border:0;border-radius:999px;padding:12px 22px;min-height:44px;background:var(--brass);color:#2a1a10;font-weight:700}
+.rot{display:none}
+@media (orientation:portrait) and (max-width:760px){.rot{display:grid;position:fixed;inset:0;z-index:9;background:var(--wood2);color:#f1e1c4;place-items:center;text-align:center;padding:24px}
+ .rot b{font:400 28px/1.1 "Young Serif",serif;display:block;margin:12px 0 8px}}
+.phone{width:54px;height:90px;border:4px solid #f1e1c4;border-radius:12px;margin:auto;animation:turn 2s ease-in-out infinite}
+@keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+</style>
+<div class="box" id="box">
+ <i class="screw" style="left:8px;top:8px"></i><i class="screw" style="right:8px;top:8px"></i><i class="screw" style="left:8px;bottom:8px"></i><i class="screw" style="right:8px;bottom:8px"></i>
+ <div class="hand" id="h0" aria-label="Main gauche"></div>
+ <div class="mid">
+  <h1>Dix doigts</h1>
+  <div class="lcd"><div class="l1"><span id="s1">DIX DOIGTS</span><span id="s2"></span></div><div id="s3">&nbsp;</div><div class="l3" id="s4">&nbsp;</div></div>
+  <div class="tabs" role="group" aria-label="Mode"><button data-m="defi" aria-pressed="true">Défis</button><button data-m="mem" aria-pressed="false">Mémoire</button><button data-m="libre" aria-pressed="false">Libre</button></div>
+  <div class="tools" id="tools"></div>
+ </div>
+ <div class="hand" id="h1" aria-label="Main droite"></div>
+</div>
+<div class="ov" id="ov"><div><h2 id="ovt"></h2><div class="stars" id="ovs"></div><p id="ovp"></p><button id="ovb"></button></div></div>
+<div class="rot"><div><div class="phone"></div><b>Tourne ton téléphone</b>Le boîtier se joue en paysage, quatre doigts de chaque main.</div></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const FING=['auriculaire','annulaire','majeur','index'];
+const POS=[[16,62],[38,32],[62,22],[85,46]];
+const KB=['a','s','d','f','j','k','l','m'];
+const NOTES=[262,294,330,392,440,523,587,659];
+const N=8,hand=i=>i<4?0:1,mir=i=>7-i;
+const nb=i=>[i-1,i+1].filter(j=>j>=0&&j<N&&hand(j)==hand(i));
+const fname=i=>FING[i<4?i:7-i]+(i<4?' gauche':' droit');
+const RULES=[
+ {n:'Bouton seul',t:'chaque bouton ne bascule que sa LED.',f:i=>[i]},
+ {n:'Voisines',t:'un bouton bascule sa LED et celles des doigts voisins.',f:i=>[i,...nb(i)]},
+ {n:'Miroir',t:'un bouton bascule sa LED et celle du même doigt de l’autre main.',f:i=>[i,mir(i)]},
+ {n:'Voisines + miroir',t:'sa LED, ses voisines et le doigt miroir.',f:i=>[i,...nb(i),mir(i)]},
+ {n:'Croisée',t:'sa LED et les voisines du doigt miroir.',f:i=>[i,...nb(mir(i))]}
+];
+const ruleOf=l=>l<=2?0:l<=6?1:l<=10?2:l<=15?3:l<=20?4:(l%2?4:3);
+let S,sound=true,timers=[];const held=new Set(),voices={};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('dd8_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('dd8_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* son */
+let ac;const ctx=()=>ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+function tone(f,d=.2,type='triangle',v=.15){if(!sound)return;try{const c=ctx(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function holdOn(i){if(!sound)return;try{const c=ctx(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='sine';o.frequency.value=NOTES[i];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.02);o.connect(g).connect(c.destination);o.start(t);voices[i]={o,g}}catch(e){}}
+function holdOff(i){const v=voices[i];if(!v)return;try{const t=ac.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.exponentialRampToValueAtTime(.001,t+.25);v.o.stop(t+.3)}catch(e){}delete voices[i]}
+const click=()=>{tone(2200,.02,'square',.035);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}};
+
+/* boutons poussoirs, multi-touch */
+const els=[];
+for(let h=0;h<2;h++)for(let f=0;f<4;f++){
+ const i=h?7-f:f,[x,y]=POS[f],w=document.createElement('div');
+ w.className='k';w.style.left=(h?100-x:x)+'%';w.style.top=y+'%';
+ w.innerHTML=`<span class="led"></span><button class="pb" aria-label="${fname(i)}"><span class="cap">${KB[i].toUpperCase()}</span></button><span class="tg"></span>`;
+ $('h'+h).appendChild(w);els[i]=w;
+ const b=w.querySelector('.pb');
+ b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}down(i)});
+ for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>up(i));
+}
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey)return;const i=KB.indexOf(e.key.toLowerCase());if(i>=0)down(i)});
+addEventListener('keyup',e=>{const i=KB.indexOf(e.key.toLowerCase());if(i>=0)up(i)});
+addEventListener('blur',()=>[...held].forEach(up));
+
+function down(i){
+ if(held.has(i))return;held.add(i);els[i].classList.add('dn');
+ if($('ov').classList.contains('show'))return;
+ click();
+ if(S.mode==='defi'){apply(i);S.hist.push(i);S.moves++;tone(NOTES[i],.16);render();if(S.leds.join()===S.target.join())setTimeout(win,200)}
+ else if(S.mode==='libre'){S.leds[i]=1;holdOn(i);render()}
+ else memDown(i);
+}
+function up(i){
+ if(!held.has(i))return;held.delete(i);els[i].classList.remove('dn');
+ if(S.mode==='libre'){S.leds[i]=0;holdOff(i);render()}
+}
+
+/* défis */
+function newLevel(l){
+ const r=RULES[ruleOf(l)],k=ruleOf(l)===0?2+(l>1):Math.min(2+Math.floor(l/3),6);
+ let target,leds,tries=0;
+ do{target=Array(N).fill(0);const n=2+Math.floor(Math.random()*4);while(target.reduce((a,b)=>a+b)<n)target[Math.floor(Math.random()*N)]=1;
+  leds=target.slice();for(const i of[...Array(N).keys()].sort(()=>Math.random()-.5).slice(0,k))for(const j of r.f(i))leds[j]^=1;tries++}
+ while(leds.join()===target.join()&&tries<50);
+ Object.assign(S,{level:l,target,leds,moves:0,par:k,hist:[]});
+}
+function apply(i){for(const j of RULES[ruleOf(S.level)].f(i))S.leds[j]^=1}
+function win(){
+ const st=S.moves<=S.par?3:S.moves<=S.par+2?2:1;
+ S.best[S.level]=Math.max(S.best[S.level]||0,st);S.maxLevel=Math.max(S.maxLevel||1,S.level+1);store.set('best',S.best);store.set('max',S.maxLevel);
+ [523,659,784,1047].forEach((f,n)=>setTimeout(()=>tone(f,.25,'triangle',.13),n*90));
+ overlay('Pièce ajustée','★'.repeat(st)+'☆'.repeat(3-st),`${S.moves} appui${S.moves>1?'s':''}, objectif ${S.par} ou moins.`,'Niveau suivant',()=>{newLevel(S.level+1);render()});
+}
+
+/* mémoire : des accords à plusieurs doigts apparaissent au fil des tours */
+const rnd=()=>Math.floor(Math.random()*N);
+function step(){const len=S.seq.length,p=len<3?0:Math.min(.55,.15+len*.04);
+ if(Math.random()<p){const a=rnd();let b=rnd();while(b===a)b=rnd();const s=[a,b];if(len>7&&Math.random()<.3){let c=rnd();while(s.includes(c))c=rnd();s.push(c)}return s.sort((x,y)=>x-y)}
+ return[rnd()]}
+function memStart(){clear();S.seq=[];S.seq.push(step());S.pos=0;S.phase='show';render();timers.push(setTimeout(memShow,600))}
+function memShow(){
+ S.phase='show';S.pos=0;S.fresh=[];render();const sp=Math.max(380,640-S.seq.length*18);
+ S.seq.forEach((st,n)=>timers.push(setTimeout(()=>{st.forEach(i=>{els[i].classList.add('flash','on');tone(NOTES[i],.3)});setTimeout(()=>st.forEach(i=>els[i].classList.remove('flash','on')),sp*.65)},n*sp)));
+ timers.push(setTimeout(()=>{S.phase='input';render()},S.seq.length*sp));
+}
+function memDown(i){
+ if(S.phase!=='input')return;
+ const st=S.seq[S.pos];tone(NOTES[i],.2);els[i].classList.add('flash');setTimeout(()=>els[i].classList.remove('flash'),150);
+ if(!st.includes(i)){memFail(st);return}
+ S.fresh.push(i);
+ if(st.every(j=>S.fresh.includes(j)&&held.has(j))){S.pos++;S.fresh=[];
+  if(S.pos===S.seq.length){S.phase='show';render();S.seq.push(step());timers.push(setTimeout(memShow,800))}else render()}
+}
+function memFail(st){
+ const sc=S.seq.length-1;S.phase='over';if(sc>S.memBest){S.memBest=sc;store.set('mem',sc)}
+ tone(140,.5,'sawtooth',.12);render();
+ overlay('Raté !',sc+' étape'+(sc>1?'s':''),`Il fallait ${st.length>1?'appuyer ensemble sur ':'le '}${st.map(fname).join(' + ')}. Record : ${S.memBest}.`,'Rejouer',memStart)
+}
+function clear(){timers.forEach(clearTimeout);timers=[];els.forEach(e=>e.classList.remove('flash'))}
+
+/* interface */
+function overlay(t,s,p,b,fn){$('ovt').textContent=t;$('ovs').textContent=s;$('ovp').textContent=p;$('ovb').textContent=b;$('ov').classList.add('show');$('ovb').onclick=()=>{$('ov').classList.remove('show');fn()}}
+function setMode(m){clear();Object.keys(voices).forEach(holdOff);$('ov').classList.remove('show');S.mode=m;S.leds=Array(N).fill(0);
+ if(m==='defi')newLevel(S.level||1);else if(m==='mem'){S.phase='idle';S.seq=[]}render()}
+function tool(label,fn,aria){const b=document.createElement('button');b.textContent=label;if(aria)b.setAttribute('aria-label',aria);b.onclick=fn;$('tools').appendChild(b)}
+function full(){const d=document.documentElement;const go=d.requestFullscreen||d.webkitRequestFullscreen;try{const p=go&&go.call(d);Promise.resolve(p).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+function render(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+ $('box').className='box '+(S.mode==='defi'?'defi':'');
+ for(let i=0;i<N;i++){els[i].classList.toggle('on',!!S.leds[i]);els[i].querySelector('.tg').classList.toggle('t',S.mode==='defi'&&!!S.target[i])}
+ $('tools').innerHTML='';
+ if(S.mode==='defi'){
+  const r=RULES[ruleOf(S.level)],okc=S.leds.filter((v,i)=>v===S.target[i]).length;
+  $('s1').textContent='NIVEAU '+S.level;$('s2').textContent=`${S.moves}/${S.par}`;
+  $('s3').textContent=r.n.toUpperCase();$('s4').textContent=`${okc}/8 EN PLACE ${'*'.repeat(S.best[S.level]||0)}`;
+  $('s3').title=r.t;
+  tool('Règle',()=>overlay(r.n,'',`But : allumer exactement les LED marquées d’un point plein sous les boutons. Règle : ${r.t}`,'Compris',()=>{}));
+  tool('Annuler',()=>{if(!S.hist.length)return;apply(S.hist.pop());S.moves--;render()});
+  tool('Nouveau',()=>{newLevel(S.level);render()},'Nouveau motif');
+  if(S.level>1)tool('◀',()=>{newLevel(S.level-1);render()},'Niveau précédent');
+  if(S.level<(S.maxLevel||1))tool('▶',()=>{newLevel(S.level+1);render()},'Niveau suivant');
+ }else if(S.mode==='mem'){
+  const st=S.seq[S.pos];
+  $('s1').textContent='MEMOIRE';$('s2').textContent='REC '+S.memBest;
+  $('s3').textContent=S.phase==='show'?'REGARDE...':S.phase==='input'?`A TOI ${S.pos}/${S.seq.length}`:S.phase==='over'?'PERDU':'PRET ?';
+  $('s4').textContent=S.phase==='input'&&st&&st.length>1?`ACCORD: ${st.length} DOIGTS`:S.seq.length?'SERIE '+S.seq.length:'2 LED = ENSEMBLE';
+  tool(S.phase==='idle'||S.phase==='over'?'Démarrer':'Recommencer',memStart);
+ }else{
+  $('s1').textContent='LIBRE';$('s2').textContent=held.size+' DOIGT'+(held.size>1?'S':'');
+  $('s3').textContent=S.leds.slice(0,4).map(v=>v?'#':'.').join('')+'  '+S.leds.slice(4).map(v=>v?'#':'.').join('');
+  $('s4').textContent='APPUIE, TIENS, FAIS DES ACCORDS';
+ }
+ tool(sound?'♪':'♪ off',()=>{sound=!sound;render()},'Activer ou couper le son');
+ if(document.fullscreenEnabled||document.webkitFullscreenEnabled)tool('⛶',full,'Plein écran');
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+
+function start(d){
+ S=Object.assign({mode:'defi',level:1,leds:Array(N).fill(0),target:Array(N).fill(0),moves:0,par:0,hist:[],seq:[],pos:0,fresh:[],phase:'idle'},d&&d.leds&&d.leds.length===N?d:{});
+ S.best=store.get('best',S.best||{});S.maxLevel=store.get('max',S.maxLevel||1);S.memBest=store.get('mem',S.memBest||0);
+ if(S.mode==='mem'){S.phase='idle';S.seq=[]}
+ if(S.mode==='libre')S.leds=Array(N).fill(0);
+ if(S.mode==='defi'&&!S.par)newLevel(S.level||1);
+ render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
