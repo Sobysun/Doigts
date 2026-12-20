@@ -129,6 +129,8 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
   <label>Rythme<select id="c_rhythm"></select></label>
   <label>&nbsp;<button class="ok" id="c_seq" type="button" style="min-height:40px">Créer un rythme</button></label>
   <label>Tempo : <span id="c_tv"></span><input type="range" id="c_tempo" min="60" max="170" step="1"></label>
+  <label>Transition entre notes<select id="c_trans"><option value="nette">Nette</option><option value="douce">Douce (fondu)</option><option value="glisse">Glissée (legato)</option></select></label>
+  <label>Vitesse du glissé : <span id="c_gv"></span> ms<input type="range" id="c_glide" min="20" max="400" step="10"></label>
   <label>Octave mélodie<select id="c_oct"><option value="-1">Grave</option><option value="0">Normale</option><option value="1">Aiguë</option></select></label>
   <label class="ck"><input type="checkbox" id="c_echo"> Écho</label>
   <label class="ck"><input type="checkbox" id="c_click"> Clic et vibration des boutons</label>
@@ -281,7 +283,7 @@ function loadUR(){for(const k of['u1','u2','u3']){const u=UR[k]||{len:16};UR[k]=
 loadUR();
 const CH={1:[0,'t'],2:[3,'t'],4:[4,'t'],8:[5,'t'],3:[1,'t'],6:[2,'t'],12:[6,'t'],5:[0,'7'],10:[3,'7'],9:[5,'7'],7:[4,'7'],14:[1,'7'],11:[0,'sus'],13:[3,'add9'],15:[4,'sus']};
 const CH_ORDER=[1,2,4,8,3,6,12,5,10,9,7,14,11,13,15];
-let I=Object.assign({click:true,inst:'piano',scale:'maj',key:0,left:'tenu',right:'acc',rhythm:'none',tempo:96,echo:false,oct:0},store.get('inst',{}));
+let I=Object.assign({trans:'douce',glide:90,click:true,inst:'piano',scale:'maj',key:0,left:'tenu',right:'acc',rhythm:'none',tempo:96,echo:false,oct:0},store.get('inst',{}));
 const saveI=()=>store.set('inst',I);
 const mtof=m=>440*2**((m-69)/12);
 const sc=()=>SCALES[I.scale][1];
@@ -308,19 +310,22 @@ function eng(){const c=ctx();if(master)return c;
 function fx(){if(!master)return;dly.delayTime.value=60/I.tempo*.75;dlyG.gain.value=I.echo?.3:0}
 function voice(m,inst,t,dur,vel){
  if(!sound)return{stop(){}};const c=eng();t=Math.max(t||0,c.currentTime);const f=mtof(m),g=c.createGain(),os=[];g.gain.setValueAtTime(0,t);
- const osc=(type,fr,dest)=>{const o=c.createOscillator();o.type=type;o.frequency.value=fr;o.connect(dest);o.start(t);os.push(o);return o};
+ const osc=(type,fr,dest)=>{const o=c.createOscillator();o.type=type;o.frequency.value=fr;o._m=fr/f;o.connect(dest);o.start(t);os.push(o);return o};
  if(inst==='orgue'){[1,2,3,4].forEach((h,j)=>{const gg=c.createGain();gg.gain.value=[1,.5,.25,.12][j];gg.connect(g);osc('sine',f*h,gg)});
   g.gain.linearRampToValueAtTime(vel*.6,t+.03)}
  else if(inst==='synthe'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(3200,t);lp.frequency.setTargetAtTime(900,t,.25);lp.connect(g);
   osc('sawtooth',f,lp);osc('sawtooth',f*1.007,lp);g.gain.linearRampToValueAtTime(vel*.45,t+.01)}
  else if(inst==='oud'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(5000,t);lp.frequency.setTargetAtTime(f*2.2,t,.07);lp.connect(g);
   osc('sawtooth',f,lp);g.gain.linearRampToValueAtTime(vel*.9,t+.004);g.gain.setTargetAtTime(0,t+.005,.4)}
- else if(inst==='cloches'){const mg=c.createGain();mg.gain.setValueAtTime(f*3,t);mg.gain.setTargetAtTime(0,t,.5);const car=osc('sine',f,g);const mo=c.createOscillator();mo.frequency.value=f*3.5;mo.connect(mg);mg.connect(car.frequency);mo.start(t);os.push(mo);
+ else if(inst==='cloches'){const mg=c.createGain();mg.gain.setValueAtTime(f*3,t);mg.gain.setTargetAtTime(0,t,.5);const car=osc('sine',f,g);const mo=c.createOscillator();mo.frequency.value=f*3.5;mo._m=3.5;mo.connect(mg);mg.connect(car.frequency);mo.start(t);os.push(mo);
   g.gain.linearRampToValueAtTime(vel*.8,t+.003);g.gain.setTargetAtTime(0,t+.005,1)}
  else{const g2=c.createGain();g2.gain.value=.3;g2.connect(g);osc('triangle',f,g);osc('sine',f*2,g2);g.gain.linearRampToValueAtTime(vel,t+.005);g.gain.setTargetAtTime(vel*.12,t+.01,.45)}
  g.connect(master);
- const stop=at=>{at=Math.max(at||0,c.currentTime);try{g.gain.cancelScheduledValues(at);g.gain.setTargetAtTime(0,at,.07);os.forEach(o=>o.stop(at+.6))}catch(e){}};
- if(dur)stop(t+dur);return{stop}}
+ const rel=I.trans==='nette'?.04:.16;
+ const stop=at=>{at=Math.max(at||0,c.currentTime);try{g.gain.cancelScheduledValues(at);g.gain.setValueAtTime(g.gain.value,at);g.gain.setTargetAtTime(0,at,rel);os.forEach(o=>o.stop(at+rel*8))}catch(e){}};
+ const glide=(m2,dt)=>{const now=c.currentTime,f2=mtof(m2);try{os.forEach(o=>{if(!o._m)return;o.frequency.cancelScheduledValues(now);o.frequency.setValueAtTime(o.frequency.value,now);o.frequency.exponentialRampToValueAtTime(f2*o._m,now+dt)});
+  if(inst==='piano'||inst==='oud'||inst==='cloches'){g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(vel*.75,now+.02);g.gain.setTargetAtTime(inst==='piano'?vel*.12:0,now+.025,inst==='cloches'?1:.42)}}catch(e){}};
+ if(dur)stop(t+dur);return{stop,glide}}
 function drum(kind,t){if(!sound)return;const c=eng();
  const out=(v,d,at=t)=>{const g=c.createGain();g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+d);g.connect(master);return g};
  const nz=(dst,type,fr,q,at=t,len=1.3)=>{const b=c.createBufferSource();b.buffer=noiseB;const f=c.createBiquadFilter();f.type=type;f.frequency.value=fr;if(q)f.Q.value=q;b.connect(f);f.connect(dst);b.start(at);b.stop(at+len)};
@@ -362,15 +367,18 @@ function rightMidis(rv,ch){if(!rv)return[];const base=60+I.key+12*I.oct;
 const Q={ron:false,lv:0,rv:0,ch:[0,'t'],Lg:null,Rg:null,deb:0,tick:0,next:0,step:0};
 const LP={state:'off',t0:0,len:0,ev:[]};
 const recOn=()=>LP.state==='rec'||LP.state==='over';
-function endGroup(g,kind){if(!g)return;const c=eng(),now=c.currentTime;g.v.forEach(v=>v.stop(now));
+function endGroup(g,kind){if(!g)return;const now=eng().currentTime;g.v.forEach(v=>v.stop(now));recGroup(g,kind,now)}
+function recGroup(g,kind,now){
  if(g.rec&&recOn()){let t=g.t0-LP.t0;if(LP.state==='over')t=((t%LP.len)+LP.len)%LP.len;LP.ev.push({k:kind,t,dur:Math.max(.08,now-g.t0),ms:g.ms,ch:g.ch,keys:g.keys})}}
 function libreKick(){libreApply()}
 function libreApply(){const c=eng(),now=c.currentTime,lv=lval(),rv=rval();
  if(lv!==Q.lv){endGroup(Q.Lg,'L');Q.Lg=null;Q.lv=lv;
   if(lv){Q.ch=CH[lv];const ms=chordMidis(Q.ch);const v=I.left==='tenu'?[...ms.map(m=>voice(m,I.inst,now,0,.07)),voice(ms[0]-12,I.inst,now,0,.1)]:[];
    Q.Lg={t0:now,v,ms,ch:Q.ch,keys:[0,1,2,3].filter(i=>held.has(i)),rec:true}}}
- if(rv!==Q.rv){endGroup(Q.Rg,'R');Q.Rg=null;Q.rv=rv;
-  if(rv){const ms=rightMidis(rv,Q.ch);Q.Rg={t0:now,ms,v:ms.map(m=>voice(m,I.inst,now,0,.14)),keys:[4,5,6,7].filter(i=>held.has(i)),rec:true}}}
+ if(rv!==Q.rv){const ms=rv?rightMidis(rv,Q.ch):[],keys=[4,5,6,7].filter(i=>held.has(i));
+  if(I.trans==='glisse'&&Q.Rg&&Q.Rg.v.length===1&&ms.length===1){recGroup(Q.Rg,'R',now);Q.Rg.v[0].glide(ms[0],I.glide/1000);Q.Rg={t0:now,ms,v:Q.Rg.v,keys,rec:true};Q.rv=rv}
+  else{endGroup(Q.Rg,'R');Q.Rg=null;Q.rv=rv;
+   if(rv)Q.Rg={t0:now,ms,v:ms.map(m=>voice(m,I.inst,now,0,.14)),keys,rec:true}}}
  render()}
 function loopChordAt(t){if(!(LP.state==='play'||LP.state==='over'))return null;const lt=((t-LP.t0)%LP.len+LP.len)%LP.len;
  const e=LP.ev.find(e=>e.k==='L'&&((lt-e.t+LP.len)%LP.len)<e.dur);return e?e.ch:null}
@@ -406,13 +414,13 @@ function recBtn(){const c=eng(),now=c.currentTime;
 function fill(id,obj,val){$(id).innerHTML=Object.entries(obj).map(([k,v])=>`<option value="${k}">${Array.isArray(v)?v[0]:v}</option>`).join('');$(id).value=val}
 function cfgOpen(){fill('c_inst',INSTS,I.inst);fill('c_scale',SCALES,I.scale);fill('c_left',LEFTS,I.left);fill('c_right',RIGHTS,I.right);fill('c_rhythm',RHY,I.rhythm);
  $('c_key').innerHTML=NOTE_FR.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('c_key').value=I.key;
- $('c_tempo').value=I.tempo;$('c_oct').value=I.oct;$('c_echo').checked=I.echo;$('c_click').checked=I.click!==false;cfgMap();$('cfg').classList.add('show')}
-function cfgMap(){$('c_tv').textContent=I.tempo;
+ $('c_tempo').value=I.tempo;$('c_trans').value=I.trans;$('c_glide').value=I.glide;$('c_oct').value=I.oct;$('c_echo').checked=I.echo;$('c_click').checked=I.click!==false;cfgMap();$('cfg').classList.add('show')}
+function cfgMap(){$('c_tv').textContent=I.tempo;$('c_gv').textContent=I.glide;
  $('cmap').innerHTML=CH_ORDER.map(v=>`<div><b>${LB.map(b=>v&b?'●':'○').join('')}</b><span>${chordName(CH[v])}</span></div>`).join('');
  $('rhint').textContent=I.right==='acc'?'Main droite (facile) : la gamme part de la fondamentale de l’accord tenu. Un doigt = notes de l’accord (index 1re, majeur 3e, annulaire 5e, auriculaire 7e). Deux doigts voisins = la note entre les deux (2e, 4e, 6e). Index + auriculaire = octave ; les autres combinaisons montent plus haut. Les 7 notes sont donc toutes accessibles.':
   'Main droite en binaire : index = 1, majeur = 2, annulaire = 4, auriculaire = 8. La somme (1 à 15) choisit la note dans la gamme, de la plus grave à la plus aiguë.'}
-for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo','c_click'])$(id).addEventListener('input',e=>{
- const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
+for(const id of['c_inst','c_scale','c_key','c_left','c_right','c_rhythm','c_tempo','c_oct','c_echo','c_click','c_trans','c_glide'])$(id).addEventListener('input',e=>{
+ const k=id.slice(2),el=e.target;I[k]=el.type==='checkbox'?el.checked:['key','tempo','oct','glide'].includes(k)?+el.value:el.value;saveI();fx();cfgMap();render()});
 const SQ={play:false,slot:'u1'};
 function sqDraw(){const u=UR[SQ.slot],n=u.len,g=$('sq_grid'),grp=n===12?3:4,opts=DRUMS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
  g.style.gridTemplateColumns=`minmax(120px,auto) repeat(${n},minmax(26px,1fr)) auto`;
